@@ -606,8 +606,8 @@
     btn.classList.add("loading");
     try {
       const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ sid, customer: c, items: cart }) });
-      pending = r;
-      startPayment(r);
+      pending = { ...r, phone: c.phone };
+      startPayment(pending);
     } catch (e) {
       if (e.data && e.data.fields) Object.entries(e.data.fields).forEach(([k, v]) => fieldMsg(k, v));
       $("#formError").textContent = e.message;
@@ -678,6 +678,7 @@
     openModal(`<div id="upiMount"></div>`);
     $("#modalCard").classList.add("wide");
     window.OGUPI.render($("#upiMount"), r, {
+      phone: r.phone,
       onSubmitted: submitted,
       onLater: () => { closeModal(); $("#formError").textContent = "Your order is saved. Tap below whenever you're ready to complete the UPI payment."; },
     });

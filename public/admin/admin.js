@@ -22,12 +22,16 @@
   const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); };
 
   // ---------- Auth ----------
-  function showLogin() { $("#app").hidden = true; $("#login").hidden = false; setTimeout(() => $("#pw").focus(), 50); }
+  function showLogin() {
+    $("#app").hidden = true; $("#login").hidden = false; setTimeout(() => $("#pw").focus(), 50);
+    api("/api/admin/auth-info").then((r) => { $("#codeWrap").hidden = !r.twoFactor; $("#code").required = !!r.twoFactor; }).catch(() => {});
+  }
   async function boot() {
     try {
       const me = await api("/api/admin/me");
       $("#login").hidden = true; $("#app").hidden = false;
       paymentBanner(me);
+      securityBanner(me);
       showTab(location.hash.slice(1) || "overview");
       if (location.hash.slice(1) !== "reminders") api("/api/admin/reminders").then((r) => remBadge(r.due.length)).catch(() => {});
     } catch { showLogin(); }
@@ -36,13 +40,24 @@
     e.preventDefault();
     $("#loginErr").textContent = "";
     $("#loginBtn").disabled = true;
-    try { await api("/api/admin/login", { method: "POST", body: JSON.stringify({ password: $("#pw").value }) }); $("#pw").value = ""; boot(); }
+    try { await api("/api/admin/login", { method: "POST", body: JSON.stringify({ password: $("#pw").value, code: $("#code").value.trim() }) }); $("#pw").value = ""; $("#code").value = ""; boot(); }
     catch (err) { $("#loginErr").textContent = err.message; }
     finally { $("#loginBtn").disabled = false; }
   });
   $("#logout").addEventListener("click", async () => { await api("/api/admin/logout", { method: "POST" }).catch(() => {}); showLogin(); });
 
   let me = {};
+  function securityBanner(info) {
+    const sec = info.security || {};
+    const b = $("#secBanner");
+    const issues = [];
+    if (sec.weakPassword) issues.push(`your admin password is shorter than ${sec.minPasswordLength} characters`);
+    if (!sec.twoFactor) issues.push("two-step sign-in is off");
+    b.hidden = !issues.length;
+    if (!issues.length) return;
+    b.innerHTML = `<b>Security:</b> ${esc(issues.join(" and "))}. <button class="link-btn" data-sec-jump>Fix in Settings</button>`;
+    $("[data-sec-jump]", b).addEventListener("click", () => showTab("settings"));
+  }
   function paymentBanner(info) {
     me = info;
     const b = $("#payBanner");
@@ -408,6 +423,7 @@
     $("#shipFee").value = s.shippingFee;
     $("#remTemplate").value = s.reminderTemplate;
     renderUpiSettings(s);
+    renderSecurity();
     api("/api/admin/demo-orders").then((r) => { $("#demoCount").textContent = r.count ? `${r.count} orders` : "None"; }).catch(() => {});
     const mode = { razorpay: "Live — Razorpay", upi: "Live — UPI (direct, verified by you)", demo: "Test mode (simulated)", off: "Not configured" }[me.paymentMode] || "—";
     $("#payInfo").innerHTML = `<h3>Payments</h3><p class="muted">Prepaid only — cash on delivery is not offered.</p>
@@ -433,10 +449,48 @@
   $("#upiForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
-      const s = await api("/api/admin/settings", { method: "PATCH", body: JSON.stringify({ upiId: $("#upiId").value.trim(), upiPayee: $("#upiPayee").value.trim() }) });
+      const s = await api("/api/admin/settings", { method: "PATCH", body: JSON.stringify({ upiId: $("#upiId").value.trim(), upiPayee: $("#upiPayee").value.trim(), password: $("#upiPw").value, code: $("#upiCode").value.trim() }) });
       renderUpiSettings(s);
+      $("#upiPw").value = ""; $("#upiCode").value = "";
       toast("UPI details saved");
     } catch (err) { toast(err.message); }
+  });
+
+  // ---------- Security ----------
+  function renderSecurity() {
+    const sec = me.security || {};
+    const row = (label, ok, text) => `<div class="sec-row"><span class="muted">${label}</span><b class="${ok ? "ok" : "warn"}">${esc(text)}</b></div>`;
+    $("#secStatus").innerHTML =
+      row("Two-step sign-in", sec.twoFactor, sec.twoFactor ? "On" : "Off") +
+      row("Admin password", !sec.weakPassword, sec.weakPassword ? `Too short: use ${sec.minPasswordLength}+ characters` : "OK") +
+      row("Session secret", sec.sessionSecretSet, sec.sessionSecretSet ? "Set" : "Not set: you're signed out on every restart");
+    $$(".needs-2fa").forEach((el) => { el.hidden = !sec.twoFactor; });
+    $("#tfaText").textContent = sec.twoFactor
+      ? "On. Signing in and changing UPI details need a code from your authenticator app. To move to a new phone, set up again and replace ADMIN_TOTP_SECRET on the server."
+      : "Off. Turn it on so that someone who learns your password still can't sign in without your phone.";
+    $("#tfaStart").textContent = sec.twoFactor ? "Set up on a new phone" : "Set up two-step sign-in";
+  }
+  let tfaSecret = "";
+  $("#tfaStart").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/admin/2fa/new");
+      tfaSecret = r.secret;
+      $("#tfaQr").innerHTML = r.qrSvg; // SVG generated by our own server
+      $("#tfaSecret").textContent = r.secret.replace(/(.{4})/g, "$1 ").trim();
+      $("#tfaCheckMsg").textContent = ""; $("#tfaCode").value = "";
+      $("#tfaSetup").hidden = false;
+    } catch (err) { toast(err.message); }
+  });
+  $("#tfaCheck").addEventListener("click", async () => {
+    try {
+      await api("/api/admin/2fa/check", { method: "POST", body: JSON.stringify({ secret: tfaSecret, code: $("#tfaCode").value.trim() }) });
+      $("#tfaCheckMsg").textContent = "Code works. Now add the key on Railway (step 4).";
+    } catch (err) { $("#tfaCheckMsg").textContent = err.message; }
+  });
+  $("#logoutAll").addEventListener("click", async () => {
+    if (!confirm("Sign out the admin on every device, including this one?")) return;
+    try { await api("/api/admin/logout-all", { method: "POST" }); } catch {}
+    showLogin();
   });
 
   $("#remForm").addEventListener("submit", async (e) => {

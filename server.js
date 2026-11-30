@@ -7,13 +7,23 @@ const crypto = require("crypto");
 const db = require("./lib/db");
 const pay = require("./lib/payments");
 const { buildDemoOrders } = require("./lib/demo");
+const totp = require("./lib/totp");
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, "public");
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+// Two-step sign-in: when set, admin login also needs the 6-digit code from an authenticator app.
+// Generate a value in Admin → Settings → Two-step sign-in. Remove the variable to switch it off.
+const ADMIN_TOTP_SECRET = String(process.env.ADMIN_TOTP_SECRET || "").toUpperCase().replace(/[\s=-]/g, "");
+const TWO_FACTOR = totp.isValidSecret(ADMIN_TOTP_SECRET);
+const MIN_PASSWORD_LENGTH = 12;
+const WEAK_PASSWORD = ADMIN_PASSWORD.length > 0 && ADMIN_PASSWORD.length < MIN_PASSWORD_LENGTH;
 if (!process.env.SESSION_SECRET) console.warn("[og] SESSION_SECRET not set — admin sessions reset on every restart.");
 if (!ADMIN_PASSWORD) console.warn("[og] ADMIN_PASSWORD not set — admin login is disabled.");
+if (WEAK_PASSWORD) console.warn(`[og] ADMIN_PASSWORD is shorter than ${MIN_PASSWORD_LENGTH} characters — use a longer one.`);
+if (ADMIN_TOTP_SECRET && !TWO_FACTOR) console.warn("[og] ADMIN_TOTP_SECRET is not a valid secret — two-step sign-in is OFF.");
+console.log(`[og] admin two-step sign-in: ${TWO_FACTOR ? "on" : "off"}`);
 console.log(`[og] payment mode: ${pay.mode} · database: ${db.DB_LABEL}`);
 
 // ---------------- Delivery rules ----------------
@@ -51,7 +61,7 @@ const TYPES = {
 // Version tag for CSS/JS URLs, derived from their contents at startup.
 const ASSET_VERSION = (() => {
   const h = crypto.createHash("sha1");
-  for (const f of ["styles.css", "app.js", "upi.js", "admin/admin.css", "admin/admin.js"]) {
+  for (const f of ["styles.css", "app.js", "upi.js", "track.js", "admin/admin.css", "admin/admin.js"]) {
     try { h.update(fs.readFileSync(path.join(ROOT, f))); } catch {}
   }
   return h.digest("hex").slice(0, 10);
@@ -62,7 +72,25 @@ const BASE_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "X-Frame-Options": "DENY",
 };
+// Browsers only honour HSTS over HTTPS, so it is sent on HTTPS requests only (see isHttps).
+const HSTS = "max-age=15552000";
+// Pages may run only our own scripts plus Razorpay Checkout, and may not be framed by other sites.
+// Inline style attributes are used throughout the UI, so styles keep 'unsafe-inline'; scripts do not.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://checkout.razorpay.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https://*.razorpay.com",
+  "connect-src 'self' https://*.razorpay.com",
+  "frame-src https://*.razorpay.com",
+  "form-action 'self' https://*.razorpay.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
 
 function json(res, status, body, extra = {}) {
   const data = JSON.stringify(body);
@@ -87,17 +115,45 @@ function readBody(req, limit = 64 * 1024) {
 async function readJson(req) {
   const raw = await readBody(req);
   if (!raw) return {};
-  try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
+  let body;
+  try { body = JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
+  // Every route expects an object; `null`, arrays and bare values are rejected up front.
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw Object.assign(new Error("Invalid request"), { status: 400 });
+  return body;
 }
 
+// The visitor's address for rate limiting. Each proxy in front of the app appends the address it saw to
+// X-Forwarded-For, and everything to the left of those entries is whatever the visitor sent, so it can be
+// forged. Count TRUST_PROXY_HOPS entries from the right (default 1: Railway's edge); 0 ignores the header.
+const PROXY_HOPS = (() => {
+  const n = parseInt(process.env.TRUST_PROXY_HOPS ?? "1", 10);
+  return Number.isInteger(n) && n >= 0 ? n : 1;
+})();
 function clientIp(req) {
-  return (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?";
+  const socketIp = req.socket.remoteAddress || "?";
+  if (!PROXY_HOPS) return socketIp;
+  const hops = String(req.headers["x-forwarded-for"] || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return hops.length >= PROXY_HOPS ? hops[hops.length - PROXY_HOPS] : socketIp;
 }
 const isHttps = (req) => req.headers["x-forwarded-proto"] === "https";
 
+// Rate-limit key for an address. One IPv6 customer line is given a whole /64 (2^64 addresses), so IPv6
+// visitors are grouped by their /64 network; otherwise one person could use a fresh address per request.
+function limitKey(ip) {
+  let a = String(ip).replace(/^::ffff:(?=\d+\.)/i, ""); // IPv4-mapped IPv6 → plain IPv4
+  if (!a.includes(":")) return a;
+  a = a.split("%")[0].toLowerCase();
+  const [head, tail = ""] = a.split("::");
+  const h = head ? head.split(":") : [];
+  const t = a.includes("::") && tail ? tail.split(":") : [];
+  const groups = a.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":") + "::/64";
+}
+
 // Simple in-memory rate limiter
 const buckets = new Map();
-function rateLimit(key, max, windowMs) {
+function rateLimit(name, req, max, windowMs) {
+  const key = name + ":" + limitKey(clientIp(req));
   const t = Date.now();
   const b = buckets.get(key);
   if (!b || b.reset < t) { buckets.set(key, { n: 1, reset: t + windowMs }); return true; }
@@ -109,27 +165,51 @@ setInterval(() => { const t = Date.now(); for (const [k, b] of buckets) if (b.re
 // ---------------- Admin session ----------------
 const COOKIE = "og_admin";
 const SESSION_HOURS = 12;
-const sign = (s) => crypto.createHmac("sha256", SESSION_SECRET).update(s).digest("base64url");
-function makeToken() {
-  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_HOURS * 3600e3 })).toString("base64url");
+// The signing key also depends on the admin password and two-step secret, so changing either one on the
+// server signs every existing session out. "Sign out all devices" bumps a counter stored in the database.
+const SESSION_KEY = crypto.createHmac("sha256", SESSION_SECRET)
+  .update("og-admin-session|" + crypto.createHash("sha256").update(ADMIN_PASSWORD).digest("hex") + "|" + ADMIN_TOTP_SECRET)
+  .digest();
+const sign = (s) => crypto.createHmac("sha256", SESSION_KEY).update(s).digest("base64url");
+const sessionEpoch = async () => parseInt(await db.getSetting("admin_session_epoch", "0"), 10) || 0;
+async function makeToken() {
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_HOURS * 3600e3, ep: await sessionEpoch() })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
-function verifyToken(tok) {
+async function verifyToken(tok) {
   if (!tok || !tok.includes(".")) return false;
   const [payload, sig] = tok.split(".");
   const expected = sign(payload);
   if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
-  try { return JSON.parse(Buffer.from(payload, "base64url").toString()).exp > Date.now(); } catch { return false; }
+  let data;
+  try { data = JSON.parse(Buffer.from(payload, "base64url").toString()); } catch { return false; }
+  return !!data && data.exp > Date.now() && data.ep === (await sessionEpoch());
 }
 function getCookie(req, name) {
   const m = (req.headers.cookie || "").split(";").map((s) => s.trim()).find((s) => s.startsWith(name + "="));
-  return m ? decodeURIComponent(m.slice(name.length + 1)) : "";
+  if (!m) return "";
+  try { return decodeURIComponent(m.slice(name.length + 1)); } catch { return ""; }
 }
 const isAdmin = (req) => verifyToken(getCookie(req, COOKIE));
 function passwordMatches(input) {
   const a = crypto.createHash("sha256").update(String(input)).digest();
   const b = crypto.createHash("sha256").update(ADMIN_PASSWORD).digest();
   return ADMIN_PASSWORD.length > 0 && crypto.timingSafeEqual(a, b);
+}
+// A two-step code can be used once: remember the newest time step accepted.
+let lastTotpStep = -1;
+function totpMatches(code) {
+  if (!TWO_FACTOR) return true;
+  const step = totp.verify(ADMIN_TOTP_SECRET, code);
+  if (step === null || step <= lastTotpStep) return false;
+  lastTotpStep = step;
+  return true;
+}
+/** Password (and two-step code, when on) check shared by login and sensitive settings changes. */
+function checkAdminCredentials(req, b, what) {
+  const ok = passwordMatches(b.password || "") && totpMatches(b.code);
+  if (!ok) console.warn(`[og] security: failed admin ${what} from ${clientIp(req)}`);
+  return ok;
 }
 
 // ---------------- WhatsApp reorder reminder ----------------
@@ -220,6 +300,7 @@ const publicOrder = (o) => ({
 });
 
 // ---------------- API routes ----------------
+const MAX_UNPAID_PER_PHONE = 5; // unpaid orders per phone number in 24 hours
 const ORDER_STATUSES = ["pending_payment", "verifying", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"];
 
 async function handleApi(req, res, url) {
@@ -248,17 +329,21 @@ async function handleApi(req, res, url) {
   }
   if (m === "POST" && p === "/api/track") {
     const b = await readJson(req);
-    if (!rateLimit("track:" + clientIp(req), 60, 60000)) return json(res, 200, { ok: true });
+    if (!rateLimit("track", req, 60, 60000)) return json(res, 200, { ok: true });
     if (/^[a-z0-9]{8,40}$/.test(b.sid || "") && ["visit", "add_to_cart", "checkout_start"].includes(b.type)) await db.trackEvent(b.sid, b.type);
     return json(res, 200, { ok: true });
   }
 
   if (m === "POST" && p === "/api/orders") {
-    if (!rateLimit("order:" + clientIp(req), 30, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
+    if (!rateLimit("order", req, 30, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
     if (pay.mode === "off") return fail(res, 503, "Online payments are being set up. Please check back shortly.");
     const b = await readJson(req);
     const { customer, errors } = validateCustomer(b.customer);
     if (Object.keys(errors).length) return json(res, 400, { error: "Please check your details", fields: errors });
+    // Stops one person filling the order book with unpaid orders.
+    if ((await db.countRecentUnpaid(customer.phone, 24)) >= MAX_UNPAID_PER_PHONE) {
+      return fail(res, 429, "You have several unpaid orders already. Complete one of them from the Track order page, or contact us.");
+    }
     let priced;
     try { priced = await priceCart(b.items); } catch (e) { return fail(res, e.status || 400, e.message); }
 
@@ -289,9 +374,13 @@ async function handleApi(req, res, url) {
   let mm;
   if (m === "POST" && (mm = p.match(/^\/api\/orders\/([A-Z0-9-]{6,30})\/verify$/))) {
     if (pay.mode !== "razorpay") return fail(res, 400, "Not available");
+    if (!rateLimit("verify", req, 30, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
     const b = await readJson(req);
+    if (![b.razorpay_order_id, b.razorpay_payment_id, b.razorpay_signature].every((v) => typeof v === "string" && v.length > 0 && v.length <= 200)) {
+      return fail(res, 400, "Payment could not be verified.");
+    }
     const order = await db.getOrder(mm[1]);
-    if (!order || order.gatewayOrderId !== b.razorpay_order_id) return fail(res, 404, "Order not found");
+    if (!order || !order.gatewayOrderId || order.gatewayOrderId !== b.razorpay_order_id) return fail(res, 404, "Order not found");
     if (!pay.verifyCheckoutSignature(b.razorpay_order_id, b.razorpay_payment_id, b.razorpay_signature)) {
       return fail(res, 400, "Payment could not be verified. If money was debited, it will be confirmed automatically or refunded.");
     }
@@ -300,7 +389,7 @@ async function handleApi(req, res, url) {
   }
   // Direct UPI: re-open payment instructions for an unpaid order (e.g. "Complete payment" on the track page).
   if (m === "POST" && (mm = p.match(/^\/api\/orders\/([A-Z0-9-]{6,30})\/upi$/))) {
-    if (!rateLimit("upi:" + clientIp(req), 30, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
+    if (!rateLimit("upi", req, 30, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
     const b = await readJson(req);
     const order = await db.getOrder(mm[1]);
     const phone = clean(b.phone, 15).replace(/\D/g, "").slice(-10);
@@ -310,10 +399,12 @@ async function handleApi(req, res, url) {
   }
   // Direct UPI: customer submits the 12-digit UPI reference (UTR) after paying; the admin then confirms it.
   if (m === "POST" && (mm = p.match(/^\/api\/orders\/([A-Z0-9-]{6,30})\/upi-submit$/))) {
-    if (!rateLimit("utr:" + clientIp(req), 15, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
+    if (!rateLimit("utr", req, 15, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
     const b = await readJson(req);
     const order = await db.getOrder(mm[1]);
-    if (!order || order.paymentProvider !== "upi") return fail(res, 404, "Order not found");
+    // The phone number on the order is required, so knowing an order ID alone can't replace its UPI reference.
+    const phone = clean(b.phone, 15).replace(/\D/g, "").slice(-10);
+    if (!order || order.customer.phone !== phone || order.paymentProvider !== "upi") return fail(res, 404, "Order not found");
     const utr = pay.normaliseUtr(b.utr);
     if (!pay.isValidUtr(utr)) return json(res, 400, { error: "Enter the 12-digit UPI reference number", fields: { utr: "Enter the 12-digit UPI reference number" } });
     const r = await db.submitUpiPayment(order.id, utr);
@@ -330,7 +421,7 @@ async function handleApi(req, res, url) {
     return json(res, 200, { order: publicOrder(updated) });
   }
   if (m === "POST" && p === "/api/orders/lookup") {
-    if (!rateLimit("lookup:" + clientIp(req), 20, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
+    if (!rateLimit("lookup", req, 20, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
     const b = await readJson(req);
     const order = await db.getOrder(clean(b.id, 30).toUpperCase());
     const phone = clean(b.phone, 15).replace(/\D/g, "").slice(-10);
@@ -355,22 +446,46 @@ async function handleApi(req, res, url) {
   if (p.startsWith("/api/admin/")) {
     if (m !== "GET" && req.headers["x-og-admin"] !== "1") return fail(res, 403, "Forbidden");
 
+    // Tells the sign-in form whether to ask for a two-step code.
+    if (m === "GET" && p === "/api/admin/auth-info") return json(res, 200, { twoFactor: TWO_FACTOR });
     if (m === "POST" && p === "/api/admin/login") {
       if (!ADMIN_PASSWORD) return fail(res, 503, "Admin login is not configured. Set ADMIN_PASSWORD on the server.");
-      if (!rateLimit("login:" + clientIp(req), 8, 15 * 60000)) return fail(res, 429, "Too many attempts. Try again in 15 minutes.");
+      if (!rateLimit("login", req, 8, 15 * 60000)) return fail(res, 429, "Too many attempts. Try again in 15 minutes.");
       const b = await readJson(req);
-      if (!passwordMatches(b.password || "")) return fail(res, 401, "Incorrect password");
-      const cookie = `${COOKIE}=${makeToken()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}${isHttps(req) ? "; Secure" : ""}`;
+      if (!checkAdminCredentials(req, b, "sign-in")) return fail(res, 401, TWO_FACTOR ? "Incorrect password or code" : "Incorrect password");
+      console.log(`[og] security: admin signed in from ${clientIp(req)}`);
+      const cookie = `${COOKIE}=${await makeToken()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}${isHttps(req) ? "; Secure" : ""}`;
       return json(res, 200, { ok: true }, { "Set-Cookie": cookie });
     }
-    if (m === "POST" && p === "/api/admin/logout") {
-      return json(res, 200, { ok: true }, { "Set-Cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0` });
-    }
-    if (!isAdmin(req)) return fail(res, 401, "Not signed in");
+    const signOutCookie = `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${isHttps(req) ? "; Secure" : ""}`;
+    if (m === "POST" && p === "/api/admin/logout") return json(res, 200, { ok: true }, { "Set-Cookie": signOutCookie });
+    if (!(await isAdmin(req))) return fail(res, 401, "Not signed in");
 
     if (m === "GET" && p === "/api/admin/me") {
       const u = await upiConfig();
-      return json(res, 200, { ok: true, paymentMode: pay.mode, webhook: pay.hasWebhookSecret, upi: { vpa: u.vpa, payee: u.payee, qrImage: pay.UPI_QR_IMAGE } });
+      return json(res, 200, {
+        ok: true, paymentMode: pay.mode, webhook: pay.hasWebhookSecret, upi: { vpa: u.vpa, payee: u.payee, qrImage: pay.UPI_QR_IMAGE },
+        security: { twoFactor: TWO_FACTOR, weakPassword: WEAK_PASSWORD, minPasswordLength: MIN_PASSWORD_LENGTH, sessionSecretSet: !!process.env.SESSION_SECRET },
+      });
+    }
+    // Ends every admin session on every device, including this one.
+    if (m === "POST" && p === "/api/admin/logout-all") {
+      await db.setSetting("admin_session_epoch", (await sessionEpoch()) + 1);
+      console.log(`[og] security: all admin sessions signed out from ${clientIp(req)}`);
+      return json(res, 200, { ok: true }, { "Set-Cookie": signOutCookie });
+    }
+    // Two-step sign-in setup: a fresh secret + QR to scan. Nothing is stored; the owner puts the secret in
+    // ADMIN_TOTP_SECRET on the server, so a stolen session can't switch two-step sign-in on or off.
+    if (m === "GET" && p === "/api/admin/2fa/new") {
+      const secret = totp.newSecret();
+      const uri = totp.otpauthUri(secret);
+      const qrSvg = await require("qrcode").toString(uri, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#111111", light: "#ffffff" } });
+      return json(res, 200, { secret, qrSvg });
+    }
+    if (m === "POST" && p === "/api/admin/2fa/check") {
+      const b = await readJson(req);
+      if (!totp.isValidSecret(b.secret)) return fail(res, 400, "Invalid secret");
+      return totp.verify(b.secret, b.code) === null ? fail(res, 400, "That code doesn't match. Check the time on your phone and try again.") : json(res, 200, { ok: true });
     }
     if (m === "GET" && p === "/api/admin/stats") {
       const days = parseInt(url.searchParams.get("days"), 10);
@@ -467,6 +582,15 @@ async function handleApi(req, res, url) {
           if (!(fee >= 0 && fee <= 10000)) return fail(res, 400, "Enter a valid shipping fee");
           await db.setSetting("shipping_fee", fee);
         }
+        // Changing where customers send money needs the password (and two-step code) again, so a stolen
+        // session alone can't redirect payments.
+        const cur = await upiConfig();
+        const upiChange = (b.upiId !== undefined && String(b.upiId).trim() !== cur.vpa) || (b.upiPayee !== undefined && clean(b.upiPayee, 60) !== cur.payee);
+        if (upiChange) {
+          if (!rateLimit("reauth", req, 8, 15 * 60000)) return fail(res, 429, "Too many attempts. Try again in 15 minutes.");
+          if (!checkAdminCredentials(req, b, "UPI change")) return fail(res, 403, TWO_FACTOR ? "Enter your admin password and current code to change UPI details" : "Enter your admin password to change UPI details");
+          console.log(`[og] security: UPI details changed from ${clientIp(req)} — id "${cur.vpa}" → "${b.upiId !== undefined ? String(b.upiId).trim() : cur.vpa}", payee "${cur.payee}" → "${b.upiPayee !== undefined ? clean(b.upiPayee, 60) : cur.payee}"`);
+        }
         if (b.upiId !== undefined) {
           const v = String(b.upiId).trim();
           if (v && !pay.isValidVpa(v)) return fail(res, 400, "Enter a valid UPI ID, e.g. name@okaxis");
@@ -498,6 +622,8 @@ async function handleApi(req, res, url) {
 function serveStatic(req, res, url) {
   let urlPath;
   try { urlPath = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end("Bad Request"); }
+  // A NUL byte makes fs throw synchronously, which would otherwise stop the process.
+  if (urlPath.includes("\0")) { res.writeHead(400); return res.end("Bad Request"); }
   if (urlPath === "/admin") { res.writeHead(301, { Location: "/admin/" }); return res.end(); }
   if (urlPath === "/track") urlPath = "/track.html";
   if (urlPath === "/policies") urlPath = "/policies.html";
@@ -526,10 +652,8 @@ function serveStatic(req, res, url) {
         "Cache-Control": ext === ".webp" || ext === ".png" || ext === ".jpg" ? "public, max-age=86400" : "no-cache",
         ETag: etag,
       };
-      if (target.includes(path.sep + "admin" + path.sep)) {
-        headers["X-Frame-Options"] = "DENY";
-        headers["X-Robots-Tag"] = "noindex, nofollow";
-      }
+      if (ext === ".html") headers["Content-Security-Policy"] = CSP;
+      if (target.includes(path.sep + "admin" + path.sep)) headers["X-Robots-Tag"] = "noindex, nofollow";
       if (req.headers["if-none-match"] === etag) { res.writeHead(304, headers); return res.end(); }
       if (COMPRESSIBLE.has(ext) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
         headers["Content-Encoding"] = "gzip";
@@ -543,8 +667,18 @@ function serveStatic(req, res, url) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://localhost");
+// Close connections that send headers or bodies too slowly, so slow clients can't tie the server up.
+// The timeouts are checked every connectionsCheckingInterval, so that is kept short too.
+const server = http.createServer({ headersTimeout: 20000, requestTimeout: 30000, connectionsCheckingInterval: 5000 }, async (req, res) => {
+  // A malformed request target (e.g. "GET http://[") makes new URL() throw; uncaught, that would stop the process.
+  let url;
+  try { url = new URL(req.url, "http://localhost"); } catch { res.writeHead(400, { "Content-Type": "text/plain" }); return res.end("Bad Request"); }
+  // Behind the proxy, send plain-HTTP visitors to HTTPS (GET/HEAD only, so no form data is sent in the clear).
+  if (req.headers["x-forwarded-proto"] === "http" && req.headers.host && (req.method === "GET" || req.method === "HEAD") && url.pathname !== "/health") {
+    res.writeHead(308, { Location: `https://${req.headers.host}${url.pathname}${url.search}` });
+    return res.end();
+  }
+  if (isHttps(req)) res.setHeader("Strict-Transport-Security", HSTS);
   if (url.pathname === "/health") {
     try { await db.ping(); res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
     catch { res.writeHead(503, { "Content-Type": "text/plain" }); return res.end("database unavailable"); }
@@ -559,8 +693,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, { Allow: "GET, HEAD" }); return res.end(); }
-  serveStatic(req, res, url);
+  try { serveStatic(req, res, url); }
+  catch (e) {
+    console.error("[og] static error:", e);
+    if (!res.headersSent) { res.writeHead(500); res.end("Server Error"); }
+  }
 });
+// Log stray async errors instead of letting one bad request take the whole site down.
+process.on("unhandledRejection", (e) => console.error("[og] unhandled rejection:", e));
 
 db.ready.then(
   () => server.listen(PORT, "0.0.0.0", () => console.log(`[og] live on port ${PORT}`)),
