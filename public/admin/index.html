@@ -20,6 +20,10 @@
       <p>Sign in to manage orders and see sales.</p>
       <label for="pw">Password</label>
       <input id="pw" type="password" autocomplete="current-password" required />
+      <div id="codeWrap" hidden>
+        <label for="code">6-digit code from your authenticator app</label>
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+      </div>
       <p class="err" id="loginErr" role="alert"></p>
       <button class="btn primary block" id="loginBtn">Sign in</button>
     </form>
@@ -43,6 +47,7 @@
     </aside>
 
     <main class="main">
+      <div class="banner demo" id="secBanner" hidden></div>
       <div class="banner" id="payBanner" hidden></div>
 
       <!-- OVERVIEW -->
@@ -148,8 +153,37 @@
             <div class="qr-prev"><img id="upiQrPrev" alt="Current UPI QR" /><small id="upiModeText"></small></div>
             <label class="fld"><span>UPI ID (VPA)</span><input id="upiId" placeholder="e.g. yourname@okaxis (optional)" autocomplete="off" spellcheck="false" /></label>
             <label class="fld"><span>Account holder name (shown to customers)</span><input id="upiPayee" maxlength="60" /></label>
+            <div class="reauth">
+              <p class="muted">For your safety, changing where customers pay needs your admin password<span class="needs-2fa" hidden> and a current code</span>.</p>
+              <label class="fld"><span>Admin password</span><input id="upiPw" type="password" autocomplete="current-password" /></label>
+              <label class="fld needs-2fa" hidden><span>6-digit code</span><input id="upiCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" /></label>
+            </div>
             <button class="btn primary">Save</button>
           </form>
+          <div class="panel" id="secPanel">
+            <h3>Security</h3>
+            <div id="secStatus"></div>
+            <div class="sec-block">
+              <h4>Two-step sign-in</h4>
+              <p class="muted" id="tfaText"></p>
+              <button class="btn" id="tfaStart" type="button">Set up two-step sign-in</button>
+              <div id="tfaSetup" hidden>
+                <ol class="sec-steps">
+                  <li>Scan this QR with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy or 1Password).</li>
+                  <li><div class="tfa-qr" id="tfaQr"></div><div class="muted">Can't scan? Enter this key: <code id="tfaSecret"></code></div></li>
+                  <li>Type the 6-digit code it shows to check it works:
+                    <div class="tfa-check"><input id="tfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" /><button class="btn" id="tfaCheck" type="button">Check code</button></div>
+                    <p class="muted" id="tfaCheckMsg"></p></li>
+                  <li>On Railway, open this service &rarr; <b>Variables</b>, add <code>ADMIN_TOTP_SECRET</code> with the key above, and redeploy. From then on, signing in needs the code. To switch it off later, remove the variable.</li>
+                </ol>
+              </div>
+            </div>
+            <div class="sec-block">
+              <h4>Sessions</h4>
+              <p class="muted">Signs out the admin on every phone and computer, including this one. Use it if you signed in on a device you don't control, or think someone else has access.</p>
+              <button class="btn" id="logoutAll" type="button">Sign out all devices</button>
+            </div>
+          </div>
           <form class="panel" id="remForm">
             <h3>WhatsApp reminder message</h3>
             <p class="muted">Used for every reorder reminder; you can still edit each one before sending. Placeholders: <code>{name}</code> first name, <code>{product}</code> what they bought, <code>{date}</code> run-out date, <code>{link}</code> your store.</p>

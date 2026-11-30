@@ -101,6 +101,21 @@ button { background: none; border: 0; cursor: pointer; }
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 28px; }
 .panel { padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
 .panel.wide { grid-column: 1 / -1; }
+.reauth { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.reauth p { margin: 0; font-size: 13px; }
+.sec-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sec-block h4 { margin: 0 0 4px; font-size: 13px; }
+.sec-block p { margin: 0 0 10px; font-size: 13px; }
+.sec-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
+.sec-row b.ok { color: #6fd08c; }
+.sec-row b.warn { color: #f4b860; }
+.sec-steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.sec-steps li { margin-bottom: 10px; }
+#secPanel code { word-break: break-all; }
+.tfa-qr { width: 180px; max-width: 100%; background: #fff; border-radius: 10px; padding: 8px; margin: 4px 0 6px; }
+.tfa-qr svg { display: block; width: 100%; height: auto; }
+.tfa-check { display: flex; gap: 8px; margin-top: 6px; }
+.tfa-check input { width: 120px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line-2); }
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .panel h3 { margin: 0; font-size: 15px; font-weight: 700; }
 .empty { color: var(--faint); padding: 24px 0; text-align: center; font-size: 13px; }
