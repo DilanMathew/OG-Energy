@@ -1,5 +1,5 @@
 /* OG — direct UPI payment panel (shared by the storefront checkout and the track page).
-   OGUPI.render(el, { order, payment }, { onSubmitted(order), onLater() })
+   OGUPI.render(el, { order, payment }, { phone, onSubmitted(order), onLater() }) — phone is the one on the order
    payment: { amount, payee, vpa|null, uri|null, qrSvg|null, qrImage|null, exactAmount } */
 (() => {
   "use strict";
@@ -31,7 +31,7 @@
     }
   }
 
-  function render(el, { order, payment: p }, { onSubmitted, onLater, laterLabel = "I'll pay later" } = {}) {
+  function render(el, { order, payment: p }, { phone = "", onSubmitted, onLater, laterLabel = "I'll pay later" } = {}) {
     const wa = `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(`Hi OG, I need help paying for order ${order.id} (${inr(p.amount)}).`)}`;
     const qr = p.qrSvg
       ? `<div class="upi-qr-svg" role="img" aria-label="UPI QR code to pay ${esc(inr(p.amount))} to ${esc(p.payee)}">${p.qrSvg}</div>`
@@ -103,7 +103,7 @@
       btn.classList.add("loading"); btn.disabled = true;
       try {
         const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}/upi-submit`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ utr }),
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ utr, phone }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {

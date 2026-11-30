@@ -51,7 +51,7 @@ const TYPES = {
 // Version tag for CSS/JS URLs, derived from their contents at startup.
 const ASSET_VERSION = (() => {
   const h = crypto.createHash("sha1");
-  for (const f of ["styles.css", "app.js", "upi.js", "admin/admin.css", "admin/admin.js"]) {
+  for (const f of ["styles.css", "app.js", "upi.js", "track.js", "admin/admin.css", "admin/admin.js"]) {
     try { h.update(fs.readFileSync(path.join(ROOT, f))); } catch {}
   }
   return h.digest("hex").slice(0, 10);
@@ -62,7 +62,25 @@ const BASE_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "X-Frame-Options": "DENY",
 };
+// Browsers only honour HSTS over HTTPS, so it is sent on HTTPS requests only (see isHttps).
+const HSTS = "max-age=15552000";
+// Pages may run only our own scripts plus Razorpay Checkout, and may not be framed by other sites.
+// Inline style attributes are used throughout the UI, so styles keep 'unsafe-inline'; scripts do not.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://checkout.razorpay.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https://*.razorpay.com",
+  "connect-src 'self' https://*.razorpay.com",
+  "frame-src https://*.razorpay.com",
+  "form-action 'self' https://*.razorpay.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
 
 function json(res, status, body, extra = {}) {
   const data = JSON.stringify(body);
@@ -90,8 +108,18 @@ async function readJson(req) {
   try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
 }
 
+// The visitor's address for rate limiting. Each proxy in front of the app appends the address it saw to
+// X-Forwarded-For, and everything to the left of those entries is whatever the visitor sent, so it can be
+// forged. Count TRUST_PROXY_HOPS entries from the right (default 1: Railway's edge); 0 ignores the header.
+const PROXY_HOPS = (() => {
+  const n = parseInt(process.env.TRUST_PROXY_HOPS ?? "1", 10);
+  return Number.isInteger(n) && n >= 0 ? n : 1;
+})();
 function clientIp(req) {
-  return (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?";
+  const socketIp = req.socket.remoteAddress || "?";
+  if (!PROXY_HOPS) return socketIp;
+  const hops = String(req.headers["x-forwarded-for"] || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return hops.length >= PROXY_HOPS ? hops[hops.length - PROXY_HOPS] : socketIp;
 }
 const isHttps = (req) => req.headers["x-forwarded-proto"] === "https";
 
@@ -313,7 +341,9 @@ async function handleApi(req, res, url) {
     if (!rateLimit("utr:" + clientIp(req), 15, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
     const b = await readJson(req);
     const order = await db.getOrder(mm[1]);
-    if (!order || order.paymentProvider !== "upi") return fail(res, 404, "Order not found");
+    // The phone number on the order is required, so knowing an order ID alone can't replace its UPI reference.
+    const phone = clean(b.phone, 15).replace(/\D/g, "").slice(-10);
+    if (!order || order.customer.phone !== phone || order.paymentProvider !== "upi") return fail(res, 404, "Order not found");
     const utr = pay.normaliseUtr(b.utr);
     if (!pay.isValidUtr(utr)) return json(res, 400, { error: "Enter the 12-digit UPI reference number", fields: { utr: "Enter the 12-digit UPI reference number" } });
     const r = await db.submitUpiPayment(order.id, utr);
@@ -526,10 +556,8 @@ function serveStatic(req, res, url) {
         "Cache-Control": ext === ".webp" || ext === ".png" || ext === ".jpg" ? "public, max-age=86400" : "no-cache",
         ETag: etag,
       };
-      if (target.includes(path.sep + "admin" + path.sep)) {
-        headers["X-Frame-Options"] = "DENY";
-        headers["X-Robots-Tag"] = "noindex, nofollow";
-      }
+      if (ext === ".html") headers["Content-Security-Policy"] = CSP;
+      if (target.includes(path.sep + "admin" + path.sep)) headers["X-Robots-Tag"] = "noindex, nofollow";
       if (req.headers["if-none-match"] === etag) { res.writeHead(304, headers); return res.end(); }
       if (COMPRESSIBLE.has(ext) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
         headers["Content-Encoding"] = "gzip";
@@ -545,6 +573,7 @@ function serveStatic(req, res, url) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
+  if (isHttps(req)) res.setHeader("Strict-Transport-Security", HSTS);
   if (url.pathname === "/health") {
     try { await db.ping(); res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
     catch { res.writeHead(503, { "Content-Type": "text/plain" }); return res.end("database unavailable"); }
