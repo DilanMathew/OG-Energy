@@ -818,13 +818,13 @@
   const shortTitle = (p) => p.shortName.replace(/\s*\+\s*Taurine$/i, "");
   const dealTitle = (d) => {
     const parts = Object.entries(d.parts);
-    return parts.length === 1 ? `${shortTitle(productById(parts[0][0]))} × ${parts[0][1]}` : parts.map(([id]) => shortTitle(productById(id))).join(" + ");
+    return parts.length === 1 ? shortTitle(productById(parts[0][0])) + (parts[0][1] > 1 ? ` × ${parts[0][1]}` : "") : parts.map(([id]) => shortTitle(productById(id))).join(" + ");
   };
   const dealReady = (d) => Object.keys(d.parts).every((id) => productById(id));
   function dealNumbers(d) {
-    let mrp = 0, usual = 0;
-    Object.entries(d.parts).forEach(([id, n]) => { const p = productById(id); usual += p.price * n; mrp += (p.mrp && p.mrp > p.price ? p.mrp : p.price) * n; });
-    return { mrp, usual, price: d.price, save: mrp - d.price, belowUsual: usual - d.price, off: Math.round((1 - d.price / mrp) * 100) };
+    let mrp = 0;
+    Object.entries(d.parts).forEach(([id, n]) => { const p = productById(id); mrp += (p.mrp && p.mrp > p.price ? p.mrp : p.price) * n; });
+    return { mrp, price: d.price, save: mrp - d.price, off: Math.round((1 - d.price / mrp) * 100) };
   }
   const unitText = (p, n) => {
     const pack = packOf(p);
@@ -880,7 +880,7 @@
     const imgs = [];
     ids.forEach((id) => { const p = productById(id); for (let k = 0; k < d.parts[id]; k++) imgs.push(p.flavors[chooser === p ? k % p.flavors.length : 0].main || p.image); });
     const el = document.createElement("article");
-    el.className = `deal deal-${d.kind === "combo" ? "combo" : "pair"} reveal`;
+    el.className = `deal deal-${d.kind === "combo" ? "combo" : d.kind === "single" ? "single" : "pair"} reveal`;
     el.style.setProperty("--dc", accent);
     el.innerHTML = `
       <div class="deal-top"><span class="deal-tag">${d.kind === "combo" ? "Combo" : "Buy " + d.parts[ids[0]]}</span><span class="deal-off">${n.off}% off MRP</span></div>
@@ -889,17 +889,16 @@
       <p class="deal-what">${ids.map((id) => esc(unitText(productById(id), d.parts[id]))).join(" + ")}</p>
       <div class="deal-ladder" role="group" aria-label="Price comparison">
         <div class="rung"><span>MRP</span><s>${inr(n.mrp)}</s></div>
-        <div class="rung"><span>Our usual price</span><s>${inr(n.usual)}</s></div>
         <div class="rung now"><span>Winter price</span><b>${inr(d.price)}</b></div>
       </div>
-      <div class="deal-meter" aria-hidden="true"><i class="m-usual" style="--w:${(n.usual / n.mrp) * 100}%"></i><i class="m-now" style="--w:${(d.price / n.mrp) * 100}%"></i></div>
+      <div class="deal-meter" aria-hidden="true"><i class="m-now" style="--w:${(d.price / n.mrp) * 100}%"></i></div>
       <p class="deal-save">You save <b>${inr(n.save)}</b> on MRP</p>
       ${!chooser && packNote ? `<p class="deal-note">${esc(packNote)}</p>` : ""}
       ${chooser ? `<div class="deal-choose" role="radiogroup" aria-label="${esc(shortTitle(chooser))} flavour">
         ${chooser.flavors.map((f, i) => `<button type="button" class="p-flavor${i === 0 ? " active" : ""}${f.color ? " has-color" : ""}" role="radio" aria-checked="${i === 0}" data-choice="${esc(f.name)}"${flavorStyle(f)}>${esc(f.name)}${d.parts[chooser.id] > 1 ? " ×" + d.parts[chooser.id] : ""}</button>`).join("")}
         ${d.parts[chooser.id] > 1 ? `<button type="button" class="p-flavor" role="radio" aria-checked="false" data-choice="mix">One of each</button>` : ""}
       </div>` : ""}
-      <button class="btn btn-fire btn-block deal-add" type="button">${d.kind === "combo" ? "Add combo to cart" : "Add both to cart"}</button>`;
+      <button class="btn btn-fire btn-block deal-add" type="button">${d.kind === "combo" ? "Add combo to cart" : d.kind === "single" ? "Add to cart" : "Add both to cart"}</button>`;
     let choice = chooser ? chooser.flavors[0].name : null;
     $$(".deal-choose .p-flavor", el).forEach((b) => b.addEventListener("click", () => {
       $$(".deal-choose .p-flavor", el).forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-checked", String(x === b)); });
@@ -923,8 +922,12 @@
     const grid = $("#saleGrid");
     grid.innerHTML = "";
     const pairs = deals.filter((d) => d.kind !== "combo"), combos = deals.filter((d) => d.kind === "combo");
-    [[pairs, "sale-row pairs"], [combos, "sale-row combos"]].forEach(([list, cls]) => {
+    // Single boxes at their everyday winter price, for customers who want just one.
+    const singles = products.filter((p) => p.inStock && p.mrp && p.mrp > p.price)
+      .map((p) => ({ id: "single-" + p.id, kind: "single", parts: { [p.id]: 1 }, price: p.price }));
+    [[pairs, "sale-row pairs"], [combos, "sale-row combos"], [singles, "sale-row singles"]].forEach(([list, cls]) => {
       if (!list.length) return;
+      if (cls.endsWith("singles")) grid.insertAdjacentHTML("beforeend", `<p class="sale-sub reveal">Prefer just one?</p>`);
       const row = document.createElement("div");
       row.className = cls;
       list.forEach((d) => row.appendChild(dealCard(d)));
