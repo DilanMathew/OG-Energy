@@ -521,7 +521,7 @@
     $("#toDetails").disabled = !lines.length;
     const box = $("#cartItems");
     if (!lines.length) {
-      box.innerHTML = `<div class="cart-empty"><img src="/img/logo-dark.png" alt="" />Your stack is empty.<br/>Day 01 is waiting.<br/><br/><a href="/#shop" class="btn btn-ghost btn-sm" id="emptyShop">Shop the lineup</a></div>`;
+      box.innerHTML = `<div class="cart-empty"><img src="/img/logo-dark.png" alt="" />Your stack is empty.<br/>Day 01 is waiting.<br/><br/><a href="${saleOn() ? "/#sale" : "/#shop"}" class="btn btn-ghost btn-sm" id="emptyShop">Shop the lineup</a></div>`;
       $("#emptyShop").addEventListener("click", () => openCart(false));
       return;
     }
@@ -860,6 +860,18 @@
     if (!saleOn()) return;
     const links = $("#navLinks");
     if (links && !$(".nav-sale", links)) links.insertAdjacentHTML("afterbegin", `<a href="/#sale" class="nav-sale">Winter Sale</a>`);
+    // The lineup and creatine sections are hidden during the sale, so "Shop" links lead to the deals.
+    $$('a[href="#shop"], a[href="/#shop"]').forEach((a) => a.setAttribute("href", isPdp ? "/#sale" : "#sale"));
+    if (window.OGSanta) {
+      const pair = config.sale.deals.find((d) => d.parts["og-whey"] === 2);
+      const combo = config.sale.deals.find((d) => d.parts["og-whey"] === 1 && d.parts["og-creatine"] === 1);
+      window.OGSanta.start({ messages: [
+        "Have any doubts? Tap me to reach the OG team!",
+        ...(pair ? [`Ho ho ho! 2 Whey boxes for just ${inr(pair.price)}.`] : []),
+        "Need help with your order? I'm right here.",
+        ...(combo ? [`Whey + Creatine combo: only ${inr(combo.price)} this winter.`] : []),
+      ] });
+    }
     if (isPdp) return;
     document.body.classList.add("winter");
     if (window.OGWinter) window.OGWinter.start();
