@@ -1,4 +1,4 @@
-/* OG · winter scene for the homepage hero: night sky with stars and shooting stars, falling snow that
+/* OG · winter scene for the homepage hero: pale winter sky with glints and shooting stars, falling snow that
    parts around the cursor, a frost trail that crystallises along the pointer's path, Santa crossing the
    moon, and a snowy treeline. Started by app.js only while the Winter Sale is switched on. */
 (function () {
@@ -71,8 +71,8 @@
     ground.setAttribute("aria-hidden", "true");
     const W = 1600, t = treeline(W);
     ground.innerHTML = `<svg viewBox="0 0 ${W} 260" preserveAspectRatio="xMidYMax slice">
-        <defs>${TREES}<linearGradient id="wHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f1f5"/><stop offset="1" stop-color="#d4e0e7"/></linearGradient></defs>
-        <g color="#0a271c" opacity=".95">${t.back}</g>
+        <defs>${TREES}<linearGradient id="wHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2edf4"/></linearGradient></defs>
+        <g color="#6f9a90" opacity=".85">${t.back}</g>
         <path d="M0 150 C 220 128 420 150 640 138 S 1080 118 1300 140 S 1520 150 1600 136 V260 H0Z" fill="url(#wHill)"/>
         <g color="#0f3a2a">${t.front}</g>
         <g>${t.deco}</g>
@@ -105,7 +105,7 @@
       canvas.width = W * dpr; canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const area = W * H;
-      stars = Array.from({ length: Math.round(Math.min(160, area / 7000)) }, () => ({ x: rand(0, W), y: rand(0, H * 0.62) * (Math.random() < 0.7 ? 0.7 : 1), r: rand(0.4, 1.4), p: rand(0, TAU), s: rand(0.6, 1.8) }));
+      stars = Array.from({ length: Math.round(Math.min(70, area / 16000)) }, () => ({ x: rand(0, W), y: rand(0, H * 0.62) * (Math.random() < 0.7 ? 0.7 : 1), r: rand(0.4, 1.4), p: rand(0, TAU), s: rand(0.6, 1.8) }));
       flakes = Array.from({ length: Math.round(Math.min(reduced ? 40 : 170, area / (reduced ? 26000 : 7500))) }, () => makeFlake(true));
     }
 
@@ -114,7 +114,7 @@
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.rotate(c.rot);
-      ctx.strokeStyle = `rgba(222, 244, 255, ${alpha})`;
+      ctx.strokeStyle = `rgba(52, 118, 186, ${alpha})`;
       ctx.lineWidth = c.w;
       ctx.lineCap = "round";
       const R = c.size * k;
@@ -141,10 +141,16 @@
 
         // Stars
         for (const s of stars) {
-          const a = reduced ? 0.7 : 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(now / 1000 * s.s + s.p));
-          ctx.fillStyle = `rgba(255, 250, 235, ${a})`;
-          ctx.beginPath(); ctx.arc(s.x - parX * 6, s.y, s.r, 0, TAU); ctx.fill();
-          if (s.r > 1.2) { ctx.fillStyle = `rgba(255, 245, 220, ${a * 0.18})`; ctx.beginPath(); ctx.arc(s.x - parX * 6, s.y, s.r * 3.2, 0, TAU); ctx.fill(); }
+          const a = reduced ? 0.8 : 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(now / 1000 * s.s + s.p), 3);
+          const sx = s.x - parX * 6;
+          ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+          ctx.beginPath(); ctx.arc(sx, s.y, s.r * 0.9, 0, TAU); ctx.fill();
+          if (s.r > 1.1) {
+            // four-point glint
+            const L = s.r * 4.5 * a;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${a * 0.9})`; ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.moveTo(sx - L, s.y); ctx.lineTo(sx + L, s.y); ctx.moveTo(sx, s.y - L); ctx.lineTo(sx, s.y + L); ctx.stroke();
+          }
         }
 
         // Shooting stars
@@ -159,8 +165,8 @@
           for (const s of shooting) {
             s.x += s.vx * f; s.y += s.vy * f; s.life -= 0.018 * f;
             const g = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 9, s.y - s.vy * 9);
-            g.addColorStop(0, `rgba(255, 248, 225, ${s.life})`); g.addColorStop(1, "rgba(255, 248, 225, 0)");
-            ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 9, s.y - s.vy * 9); ctx.stroke();
+            g.addColorStop(0, `rgba(255, 255, 255, ${s.life})`); g.addColorStop(1, "rgba(120, 180, 230, 0)");
+            ctx.strokeStyle = g; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 9, s.y - s.vy * 9); ctx.stroke();
             ctx.fillStyle = `rgba(255, 255, 245, ${s.life})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.6, 0, TAU); ctx.fill();
           }
         }
@@ -172,7 +178,7 @@
             ctx.lineCap = "round"; ctx.lineJoin = "round";
             for (let i = 1; i < trail.length; i++) {
               const a = 1 - (now - trail[i].t) / 700;
-              ctx.strokeStyle = pass ? `rgba(240, 250, 255, ${a * 0.85})` : `rgba(160, 215, 255, ${a * 0.18})`;
+              ctx.strokeStyle = pass ? `rgba(255, 255, 255, ${a * 0.95})` : `rgba(60, 130, 200, ${a * 0.28})`;
               ctx.lineWidth = pass ? 1.2 + a * 1.2 : 8 * a + 2;
               ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
             }
@@ -200,8 +206,9 @@
           if (s.y > H + 6) Object.assign(s, makeFlake(false));
           if (s.x < -10) s.x = W + 10; else if (s.x > W + 10) s.x = -10;
           const px = s.x + s.ox - parX * 30 * s.z, py = s.y + s.oy;
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + s.z * 0.55})`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.55 + s.z * 0.45})`;
           ctx.beginPath(); ctx.arc(px, py, s.r, 0, TAU); ctx.fill();
+          if (s.z > 0.45) { ctx.strokeStyle = `rgba(90, 140, 185, ${0.18 + s.z * 0.2})`; ctx.lineWidth = 0.6; ctx.stroke(); }
         }
       }
       requestAnimationFrame(frame);
