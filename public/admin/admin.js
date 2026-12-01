@@ -5,7 +5,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const inr = (n) => "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
   const inrShort = (n) => n >= 1e7 ? "₹" + (n / 1e7).toFixed(1) + "Cr" : n >= 1e5 ? "₹" + (n / 1e5).toFixed(1) + "L" : n >= 1e3 ? "₹" + (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "k" : "₹" + n;
-  const pct = (a, b) => (b ? ((a / b) * 100).toFixed(a / b < 0.1 ? 1 : 0) + "%" : "—");
+  const pct = (a, b) => (b ? ((a / b) * 100).toFixed(a / b < 0.1 ? 1 : 0) + "%" : "-");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dt = (iso) => iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
   const STATUS = { pending_payment: "Unpaid", verifying: "Verify payment", paid: "To pack", packed: "To ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
@@ -67,7 +67,7 @@
       b.hidden = false;
       $("[data-verify-jump]", b).addEventListener("click", () => { status = "verifying"; showTab("orders"); });
     }
-    else if (info.paymentMode === "demo") { b.className = "banner demo"; b.innerHTML = "<b>Test mode:</b> payments are simulated — no real money is collected. Add your Razorpay keys on the server to go live."; b.hidden = false; }
+    else if (info.paymentMode === "demo") { b.className = "banner demo"; b.innerHTML = "<b>Test mode:</b> payments are simulated. No real money is collected. Add your Razorpay keys on the server to go live."; b.hidden = false; }
     else if (info.paymentMode === "off") { b.className = "banner off"; b.innerHTML = "<b>Checkout is disabled:</b> no payment gateway is configured, so customers cannot place orders."; b.hidden = false; }
     else if (!info.webhook) { b.className = "banner demo"; b.innerHTML = "<b>Live payments on.</b> Tip: also set <b>RAZORPAY_WEBHOOK_SECRET</b> so payments are confirmed even if a customer closes the browser mid-payment."; b.hidden = false; }
     else b.hidden = true;
@@ -119,7 +119,7 @@
     revenueChart(s);
     funnel(f);
     hbars($("#states"), s.byState.map((r) => ({ name: r.state, v: r.revenue, label: inr(r.revenue), sub: `${r.orders} orders` })), "No paid orders in this period yet.");
-    hbars($("#mix"), s.productMix.slice(0, 6).map((r) => ({ name: r.label.replace(/^OG\s+/, "").split(" — ").reverse().join(" · "), v: r.revenue, label: `${r.units} sold`, sub: inr(r.revenue) })), "No sales in this period yet.");
+    hbars($("#mix"), s.productMix.slice(0, 6).map((r) => ({ name: r.label.replace(/^OG\s+/, "").split(" · ").reverse().join(" · "), v: r.revenue, label: `${r.units} sold`, sub: inr(r.revenue) })), "No sales in this period yet.");
     const rec = recent.orders.slice(0, 6);
     $("#recent").innerHTML = rec.length ? rec.map((o) => `<div class="mini" data-open="${esc(o.id)}"><div class="who">${esc(o.customer.name)}<small><span class="id">${esc(o.id)}</span> · ${dt(o.createdAt)}</small></div>${pill(o.status)}<b>${inr(o.total)}</b></div>`).join("") : `<div class="empty">No orders yet. They'll appear here the moment a customer checks out.</div>`;
   }
@@ -251,7 +251,7 @@
       </div>
       <div class="d-sec"><h4>Payment</h4>
         <div class="d-row"><span>Method</span><b>${{ demo: "Test payment", upi: "UPI (direct)" }[o.paymentProvider] || "Razorpay"}</b></div>
-        <div class="d-row"><span>${o.paymentProvider === "upi" ? "UPI reference (UTR)" : "Payment ID"}</span><b style="font-family:ui-monospace,monospace;font-size:12px">${esc(o.paymentId || "—")}</b></div>
+        <div class="d-row"><span>${o.paymentProvider === "upi" ? "UPI reference (UTR)" : "Payment ID"}</span><b style="font-family:ui-monospace,monospace;font-size:12px">${esc(o.paymentId || "-")}</b></div>
         <div class="d-row"><span>Paid at</span><b>${o.paidAt ? dt(o.paidAt) : "Not paid"}</b></div>
       </div>
       <div class="d-sec"><h4>History</h4><ul class="hist">${o.history.slice().reverse().map((h) => `<li><span>${h.status === "verifying" ? "Payment submitted" : STATUS[h.status] || esc(h.status)} · ${esc(h.by)}${h.ref ? ` · UTR ${esc(h.ref)}` : ""}${h.note ? ` · ${esc(h.note)}` : ""}</span><span>${dt(h.at)}</span></li>`).join("")}</ul></div>`;
@@ -284,7 +284,7 @@
       conf.disabled = true;
       try {
         await api(`/api/admin/orders/${encodeURIComponent(o.id)}/confirm-payment`, { method: "POST", body: JSON.stringify(utr ? { utr } : {}) });
-        toast("Payment confirmed — order moved to To pack");
+        toast("Payment confirmed. Order moved to To pack");
         refresh();
       } catch (err) { toast(err.message); conf.disabled = false; }
     });
@@ -384,7 +384,7 @@
       b.disabled = true;
       try {
         await api("/api/admin/reminders/" + encodeURIComponent(c.orderId), { method: "POST", body: JSON.stringify({ action, message }) });
-        toast(action === "sent" ? `Opened WhatsApp for ${c.name} — marked sent` : action === "skipped" ? "Skipped" : "Moved back to due");
+        toast(action === "sent" ? `Opened WhatsApp for ${c.name}, marked sent` : action === "skipped" ? "Skipped" : "Moved back to due");
         loadReminders();
       } catch (err) { b.disabled = false; toast(err.message); }
     }));
@@ -399,7 +399,7 @@
           <div><h3>${esc(p.name)}</h3><small>${esc(p.flavors.map((f) => f.name).join(" · "))}</small></div></div>
         <div class="row3">
           <label class="fld"><span>Price (₹)</span><input name="price" type="number" min="1" value="${p.price}" required /></label>
-          <label class="fld"><span>MRP (₹)</span><input name="mrp" type="number" min="1" value="${p.mrp ?? ""}" placeholder="—" /></label>
+          <label class="fld"><span>MRP (₹)</span><input name="mrp" type="number" min="1" value="${p.mrp ?? ""}" placeholder="-" /></label>
           <label class="fld"><span>Stock</span><input name="stock" type="number" min="0" value="${p.stock ?? ""}" placeholder="Not tracked" /></label>
         </div>
         <label class="fld"><span>Days one unit lasts (for WhatsApp reminders)</span><input name="supplyDays" type="number" min="1" max="365" value="${p.supplyDays ?? ""}" placeholder="No reminders" /></label>
@@ -425,8 +425,8 @@
     renderUpiSettings(s);
     renderSecurity();
     api("/api/admin/demo-orders").then((r) => { $("#demoCount").textContent = r.count ? `${r.count} orders` : "None"; }).catch(() => {});
-    const mode = { razorpay: "Live — Razorpay", upi: "Live — UPI (direct, verified by you)", demo: "Test mode (simulated)", off: "Not configured" }[me.paymentMode] || "—";
-    $("#payInfo").innerHTML = `<h3>Payments</h3><p class="muted">Prepaid only — cash on delivery is not offered.</p>
+    const mode = { razorpay: "Live: Razorpay", upi: "Live: UPI (direct, verified by you)", demo: "Test mode (simulated)", off: "Not configured" }[me.paymentMode] || "-";
+    $("#payInfo").innerHTML = `<h3>Payments</h3><p class="muted">Prepaid only. Cash on delivery is not offered.</p>
       <div class="kv"><span class="muted">Gateway</span><b>${mode}</b></div>
       ${me.paymentMode === "razorpay" ? `<div class="kv"><span class="muted">Webhook</span><b>${me.webhook ? "Configured" : "Not set"}</b></div>` : ""}
       <div class="kv"><span class="muted">Delivery</span><b>TN · KA · KL 2–3 days · rest of India 7 days</b></div>`;
@@ -505,7 +505,7 @@
     return r;
   }
   $("#demoLoad").addEventListener("click", async () => {
-    try { await demo("POST"); toast("Demo orders loaded — see Orders and Reminders"); api("/api/admin/reminders").then((r) => remBadge(r.due.length)).catch(() => {}); }
+    try { await demo("POST"); toast("Demo orders loaded. See Orders and Reminders"); api("/api/admin/reminders").then((r) => remBadge(r.due.length)).catch(() => {}); }
     catch (err) { toast(err.message); }
   });
   $("#demoClear").addEventListener("click", async () => {

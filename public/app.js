@@ -1,4 +1,4 @@
-/* OG — Only Gods · storefront */
+/* OG · Only Gods · storefront */
 (() => {
   "use strict";
 
@@ -79,10 +79,10 @@
   }
   const sachets = $$(".sachet", grid);
   const phases = [
-    ["Week 1 — Start", "Tear the first sachet. 24g of protein, no scoops, no guesswork."],
-    ["Week 2 — Routine", "One sachet, every day. The box on your shelf keeps count so you don't have to."],
-    ["Week 3 — Momentum", "The habit runs itself now. Gym bag, desk drawer, car — OG goes where you go."],
-    ["Week 4 — Own it", "28 days. 28 sachets. Zero missed. Time to order the next box."],
+    ["Week 1: Start", "Tear the first sachet. 24g of protein, no scoops, no guesswork."],
+    ["Week 2: Routine", "One sachet, every day. The box on your shelf keeps count so you don't have to."],
+    ["Week 3: Momentum", "The habit runs itself now. Gym bag, desk drawer, car. OG goes where you go."],
+    ["Week 4: Own it", "28 days. 28 sachets. Zero missed. Time to order the next box."],
   ];
   const journey = $("#journey");
   const weeks = $$(".wk");
@@ -357,7 +357,7 @@
         <div class="p-stage">
           <div class="p-beam"></div>
           <div class="p-ghost" style="--chars:${p.shortName.split(" ")[0].length}">${esc(p.shortName.split(" ")[0])}</div>
-          <img class="p-img" src="${esc(f0.main || p.image)}" alt="${esc(p.name)} — ${esc(f0.name)}" loading="lazy" />
+          <img class="p-img" src="${esc(f0.main || p.image)}" alt="${esc(p.name)}, ${esc(f0.name)}" loading="lazy" />
           ${hasSachet ? `<img class="p-sachet${firstImg ? "" : " gone"}" src="${esc(firstImg || p.flavors.find((f) => f.image && f.image !== p.image).image)}" alt="" loading="lazy" />` : ""}
           ${!p.inStock ? `<span class="p-badge sold">Out of stock</span>` : p.lowStock ? `<span class="p-badge low">Only ${p.lowStock} left</span>` : ""}
         </div>
@@ -386,7 +386,7 @@
           const img = $(".p-img", card);
           if (!img.src.endsWith(f.main)) {
             img.classList.add("swapping");
-            setTimeout(() => { img.src = f.main; img.alt = `${p.name} — ${f.name}`; img.classList.remove("swapping"); }, 220);
+            setTimeout(() => { img.src = f.main; img.alt = `${p.name}, ${f.name}`; img.classList.remove("swapping"); }, 220);
           }
         }
         if (sachetEl && f) {
@@ -442,7 +442,7 @@
     sec.style.setProperty("--crt", safeColor(f.text) || "#111");
     if (f.main && !img.src.endsWith(f.main)) {
       img.classList.add("swapping");
-      setTimeout(() => { img.src = f.main; img.alt = `${c.name} — ${f.name}`; img.classList.remove("swapping"); }, 220);
+      setTimeout(() => { img.src = f.main; img.alt = `${c.name}, ${f.name}`; img.classList.remove("swapping"); }, 220);
     }
     $("#crTag").textContent = `120g · ${f.name}`;
   }
@@ -527,7 +527,7 @@
     const { lines } = cartTotals();
     if (!lines.length) return;
     const oos = lines.find((l) => !l.product.inStock);
-    if (oos) return showToast(`${oos.product.name} is out of stock — please remove it`);
+    if (oos) return showToast(`${oos.product.name} is out of stock. Please remove it`);
     setStep(2);
     track("checkout_start");
     renderSummary();
@@ -639,7 +639,7 @@
       amount: r.payment.amount,
       currency: r.payment.currency,
       order_id: r.payment.gatewayOrderId,
-      name: "OG — Only Gods",
+      name: "OG · Only Gods",
       description: `Order ${r.order.id}`,
       prefill: r.payment.prefill,
       notes: { og_order_id: r.order.id },
@@ -650,7 +650,7 @@
           paid(v.order);
         } catch (e) { $("#formError").textContent = e.message; }
       },
-      modal: { ondismiss: () => { $("#formError").textContent = "Payment not completed. Your order is saved — tap below to try again."; } },
+      modal: { ondismiss: () => { $("#formError").textContent = "Payment not completed. Your order is saved. Tap below to try again."; } },
     });
     rzp.on("payment.failed", (resp) => { $("#formError").textContent = (resp.error && resp.error.description) || "Payment failed. Please try again."; });
     rzp.open();
@@ -665,7 +665,7 @@
       <div class="order-box"><div><span>Order</span><b class="order-id">${esc(r.order.id)}</b></div><div><span>Amount</span><b>${inr(r.order.total)}</b></div></div>
       <button class="btn btn-fire btn-block" id="demoOk">Simulate successful payment</button>
       <button class="btn btn-ghost btn-block" id="demoCancel">Cancel</button>`);
-    $("#demoCancel").addEventListener("click", () => { closeModal(); $("#formError").textContent = "Payment not completed. Your order is saved — tap below to try again."; });
+    $("#demoCancel").addEventListener("click", () => { closeModal(); $("#formError").textContent = "Payment not completed. Your order is saved. Tap below to try again."; });
     $("#demoOk").addEventListener("click", async (e) => {
       e.currentTarget.classList.add("loading");
       try { const v = await api(`/api/orders/${encodeURIComponent(r.order.id)}/demo-pay`, { method: "POST", body: "{}" }); paid(v.order); }
@@ -690,7 +690,7 @@
     openModal(`
       <div class="modal-icon wait"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
       <h3 id="modalTitle">Payment submitted</h3>
-      <p>Thanks! We're verifying your UPI payment of <b>${inr(order.total)}</b>. Once it's confirmed — usually within a few hours — your order ships to ${esc(order.city)}, ${esc(order.state)} ${esc(etaText(order.eta))}*.</p>
+      <p>Thanks! We're verifying your UPI payment of <b>${inr(order.total)}</b>. Once it's confirmed (usually within a few hours), your order ships to ${esc(order.city)}, ${esc(order.state)} ${esc(etaText(order.eta))}*.</p>
       <div class="order-box">
         <div><span>Order ID</span><b class="order-id">${esc(order.id)}</b></div>
         ${order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
@@ -751,7 +751,7 @@
     if (!/^\d{6}$/.test(pin)) { out.textContent = "Enter a 6-digit pincode"; out.classList.add("no"); return; }
     try {
       const r = await api("/api/pincode/" + pin);
-      if (r.ok && r.priority) { out.textContent = `✓ Express zone — we deliver to ${pin} (${r.state}) in ${r.eta}, subject to availability.`; out.classList.add("ok"); }
+      if (r.ok && r.priority) { out.textContent = `✓ Express zone: we deliver to ${pin} (${r.state}) in ${r.eta}, subject to availability.`; out.classList.add("ok"); }
       else if (r.ok) { out.textContent = `✓ We deliver to ${pin} within 7 days, subject to availability.`; out.classList.add("ok"); }
       else { out.textContent = "That doesn't look like a valid pincode."; out.classList.add("no"); }
     } catch { out.textContent = "Couldn't check right now. Please try again."; out.classList.add("no"); }

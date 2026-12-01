@@ -1,4 +1,4 @@
-/* OG — order tracking page (track.html). Kept out of the HTML so the Content-Security-Policy can block inline scripts. */
+/* OG · order tracking page (track.html). Kept out of the HTML so the Content-Security-Policy can block inline scripts. */
 (() => {
   const $ = (s) => document.querySelector(s);
   const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
@@ -24,8 +24,8 @@
       if (o.status === "pending_payment" && isUpi) body = `<div class="status-i"><b>Awaiting payment.</b> This order is saved but not yet paid. Complete the UPI payment to confirm it.</div>
         <button class="btn btn-fire btn-block" id="payNow" type="button">Complete payment · ${inr(o.total)}</button><div id="upiPanel"></div>`;
       else if (o.status === "pending_payment") body = `<div class="status-x">Payment for this order was not completed, so it has not been confirmed. Please place the order again from the shop.</div>`;
-      else if (o.status === "verifying") body = `<ol class="timeline"><li class="now">Payment submitted — verifying${o.paymentRef ? `<small>UPI reference ${esc(o.paymentRef)}</small>` : ""}</li>${STEPS.map((s) => `<li>${s[1]}</li>`).join("")}</ol>
-        <div class="status-i">We're matching your UPI payment with our account. Your order is confirmed as soon as it's verified — usually within a few hours. Delivery to ${esc(o.city)}, ${esc(o.state)} takes ${esc(o.eta)} from confirmation, subject to availability.</div>`;
+      else if (o.status === "verifying") body = `<ol class="timeline"><li class="now">Payment submitted, verifying${o.paymentRef ? `<small>UPI reference ${esc(o.paymentRef)}</small>` : ""}</li>${STEPS.map((s) => `<li>${s[1]}</li>`).join("")}</ol>
+        <div class="status-i">We're matching your UPI payment with our account. Your order is confirmed as soon as it's verified, usually within a few hours. Delivery to ${esc(o.city)}, ${esc(o.state)} takes ${esc(o.eta)} from confirmation, subject to availability.</div>`;
       else if (o.status === "cancelled" || o.status === "refunded") body = `<div class="status-x">This order was ${esc(o.status)}. ${o.status === "refunded" ? "The refund goes back to your original payment method." : ""}</div>`;
       else body = `<ol class="timeline">${STEPS.map((s, i) => `<li class="${i <= idx ? "done" : ""}">${s[1]}${i === 0 ? `<small>${fmt(o.paidAt)}</small>` : ""}${s[0] === "shipped" && o.tracking && idx >= 2 ? `<small>Tracking: ${esc(o.tracking)}</small>` : ""}</li>`).join("")}</ol>
         ${o.status !== "delivered" ? `<p style="color:var(--muted);font-size:14px">Expected delivery to ${esc(o.city)}, ${esc(o.state)} within ${esc(o.eta)} of payment, subject to availability.</p>` : ""}`;

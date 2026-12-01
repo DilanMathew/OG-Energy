@@ -1,4 +1,4 @@
-// OG — storefront + order API + admin dashboard. Data lives in PostgreSQL (lib/db.js).
+// OG · storefront + order API + admin dashboard. Data lives in PostgreSQL (lib/db.js).
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -19,10 +19,10 @@ const ADMIN_TOTP_SECRET = String(process.env.ADMIN_TOTP_SECRET || "").toUpperCas
 const TWO_FACTOR = totp.isValidSecret(ADMIN_TOTP_SECRET);
 const MIN_PASSWORD_LENGTH = 12;
 const WEAK_PASSWORD = ADMIN_PASSWORD.length > 0 && ADMIN_PASSWORD.length < MIN_PASSWORD_LENGTH;
-if (!process.env.SESSION_SECRET) console.warn("[og] SESSION_SECRET not set — admin sessions reset on every restart.");
-if (!ADMIN_PASSWORD) console.warn("[og] ADMIN_PASSWORD not set — admin login is disabled.");
-if (WEAK_PASSWORD) console.warn(`[og] ADMIN_PASSWORD is shorter than ${MIN_PASSWORD_LENGTH} characters — use a longer one.`);
-if (ADMIN_TOTP_SECRET && !TWO_FACTOR) console.warn("[og] ADMIN_TOTP_SECRET is not a valid secret — two-step sign-in is OFF.");
+if (!process.env.SESSION_SECRET) console.warn("[og] SESSION_SECRET not set; admin sessions reset on every restart.");
+if (!ADMIN_PASSWORD) console.warn("[og] ADMIN_PASSWORD not set; admin login is disabled.");
+if (WEAK_PASSWORD) console.warn(`[og] ADMIN_PASSWORD is shorter than ${MIN_PASSWORD_LENGTH} characters; use a longer one.`);
+if (ADMIN_TOTP_SECRET && !TWO_FACTOR) console.warn("[og] ADMIN_TOTP_SECRET is not a valid secret; two-step sign-in is OFF.");
 console.log(`[og] admin two-step sign-in: ${TWO_FACTOR ? "on" : "off"}`);
 console.log(`[og] payment mode: ${pay.mode} · database: ${db.DB_LABEL}`);
 
@@ -214,8 +214,8 @@ function checkAdminCredentials(req, b, what) {
 
 // ---------------- WhatsApp reorder reminder ----------------
 const DEFAULT_REMINDER =
-  "Hi {name}! 👋 Your {product} sachets are almost over — they run out around {date}.\n\n" +
-  "Reorder now so you don't miss a day: {link}\n\n— Team OG";
+  "Hi {name}! 👋 Your {product} sachets are almost over. They run out around {date}.\n\n" +
+  "Reorder now so you don't miss a day: {link}\n\nTeam OG";
 const reminderTemplate = () => db.getSetting("reminder_template", DEFAULT_REMINDER);
 
 // ---------------- Direct UPI ----------------
@@ -589,7 +589,7 @@ async function handleApi(req, res, url) {
         if (upiChange) {
           if (!rateLimit("reauth", req, 8, 15 * 60000)) return fail(res, 429, "Too many attempts. Try again in 15 minutes.");
           if (!checkAdminCredentials(req, b, "UPI change")) return fail(res, 403, TWO_FACTOR ? "Enter your admin password and current code to change UPI details" : "Enter your admin password to change UPI details");
-          console.log(`[og] security: UPI details changed from ${clientIp(req)} — id "${cur.vpa}" → "${b.upiId !== undefined ? String(b.upiId).trim() : cur.vpa}", payee "${cur.payee}" → "${b.upiPayee !== undefined ? clean(b.upiPayee, 60) : cur.payee}"`);
+          console.log(`[og] security: UPI details changed from ${clientIp(req)}: id "${cur.vpa}" → "${b.upiId !== undefined ? String(b.upiId).trim() : cur.vpa}", payee "${cur.payee}" → "${b.upiPayee !== undefined ? clean(b.upiPayee, 60) : cur.payee}"`);
         }
         if (b.upiId !== undefined) {
           const v = String(b.upiId).trim();

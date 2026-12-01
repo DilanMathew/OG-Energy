@@ -1,5 +1,5 @@
-/* OG — direct UPI payment panel (shared by the storefront checkout and the track page).
-   OGUPI.render(el, { order, payment }, { phone, onSubmitted(order), onLater() }) — phone is the one on the order
+/* OG · direct UPI payment panel (shared by the storefront checkout and the track page).
+   OGUPI.render(el, { order, payment }, { phone, onSubmitted(order), onLater() }): phone is the one on the order
    payment: { amount, payee, vpa|null, uri|null, qrSvg|null, qrImage|null, exactAmount } */
 (() => {
   "use strict";
@@ -37,7 +37,7 @@
       ? `<div class="upi-qr-svg" role="img" aria-label="UPI QR code to pay ${esc(inr(p.amount))} to ${esc(p.payee)}">${p.qrSvg}</div>`
       : `<img src="${esc(p.qrImage)}" alt="UPI QR code to pay ${esc(p.payee)}" width="451" height="452" />`;
     const steps = p.exactAmount
-      ? [`${coarse && p.uri ? "Tap <b>Pay with UPI app</b>, or scan" : "Scan"} the QR with any UPI app — amount and order note are filled in for you.`,
+      ? [`${coarse && p.uri ? "Tap <b>Pay with UPI app</b>, or scan" : "Scan"} the QR with any UPI app. Amount and order note are filled in for you.`,
          "Approve the payment with your UPI PIN.",
          "Enter the 12-digit UPI reference number below to confirm your order."]
       : [`Scan the QR with any UPI app and enter exactly <b>${inr(p.amount)}</b>.`,
@@ -72,9 +72,9 @@
             <input id="upiUtr" name="utr" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="15" placeholder="12-digit number" required />
             <small></small>
           </div>
-          <p class="upi-help">You'll find it on the payment success screen or in your UPI app's history — shown as <b>UPI Ref. No.</b>, <b>UTR</b> or <b>UPI transaction ID</b>.</p>
+          <p class="upi-help">You'll find it on the payment success screen or in your UPI app's history, shown as <b>UPI Ref. No.</b>, <b>UTR</b> or <b>UPI transaction ID</b>.</p>
           <p class="form-error" role="alert"></p>
-          <button class="btn btn-fire btn-block upi-submit" type="submit">I've paid — confirm my order</button>
+          <button class="btn btn-fire btn-block upi-submit" type="submit">I've paid, confirm my order</button>
         </form>
         ${onLater ? `<button class="btn btn-ghost btn-block upi-later" type="button">${esc(laterLabel)}</button>` : ""}
         <p class="upi-assist">Payment issue? <a href="${wa}" target="_blank" rel="noopener">WhatsApp us</a> with your order ID. Your order is confirmed once we verify the payment.</p>
