@@ -28,7 +28,8 @@
 
   // Product pages (/products/<id>) are served this same page; the homepage sections are swapped for #pdp.
   const pdpMatch = location.pathname.match(/^\/products\/([a-z0-9-]{2,40})\/?$/);
-  const isPdp = !!pdpMatch;
+  const dealMatch = location.pathname.match(/^\/sale\/([a-z0-9-]{2,40})\/?$/);
+  const isPdp = !!(pdpMatch || dealMatch); // product and deal pages share the #pdp layout
   if (isPdp) { document.body.classList.add("is-pdp"); $("#top").hidden = true; $("#pdp").hidden = false; }
 
   document.body.classList.add("loading");
@@ -383,7 +384,7 @@
           </div>`}
           <a class="p-more" href="${productUrl(p)}">View details <span aria-hidden="true">→</span></a>
           <div class="p-buy">
-            <div class="p-price"><b>${inr(p.price)}</b>${off ? `<s>${inr(p.mrp)}</s><span class="off">${off}% off</span>` : ""}</div>
+            <div class="p-price"><b>${inr(p.price)}</b>${off ? `<s>${inr(p.mrp)}</s>` : ""}</div>
             <div class="qty"><button aria-label="Decrease quantity" data-q="-1">−</button><span>1</span><button aria-label="Increase quantity" data-q="1">+</button></div>
             <button class="btn ${p.inStock ? "btn-fire" : "btn-ghost"} btn-block p-add" ${p.inStock ? "" : "disabled"}>${p.inStock ? "Add to cart" : "Out of stock"}</button>
           </div>
@@ -429,7 +430,7 @@
     const btn = $("#crAdd");
     if (!c) { $("#creatine").hidden = true; return; }
     const off = c.mrp && c.mrp > c.price ? Math.round((1 - c.price / c.mrp) * 100) : 0;
-    $("#crPrice").innerHTML = `<b>${inr(c.price)}</b>${off ? `<s>${inr(c.mrp)}</s><span class="off">${off}% off</span>` : ""}`;
+    $("#crPrice").innerHTML = `<b>${inr(c.price)}</b>${off ? `<s>${inr(c.mrp)}</s>` : ""}`;
     const names = c.flavors.map((f) => f.name);
     $$("[data-cr-flavor]").forEach((b) => {
       b.hidden = !names.includes(b.dataset.crFlavor);
@@ -521,7 +522,7 @@
     $("#toDetails").disabled = !lines.length;
     const box = $("#cartItems");
     if (!lines.length) {
-      box.innerHTML = `<div class="cart-empty"><img src="/img/logo-dark.png" alt="" />Your stack is empty.<br/>Day 01 is waiting.<br/><br/><a href="/#shop" class="btn btn-ghost btn-sm" id="emptyShop">Shop the lineup</a></div>`;
+      box.innerHTML = `<div class="cart-empty"><img src="/img/logo-dark.png" alt="" />Your stack is empty.<br/>Day 01 is waiting.<br/><br/><a href="${saleOn() ? "/#sale" : "/#shop"}" class="btn btn-ghost btn-sm" id="emptyShop">Shop the lineup</a></div>`;
       $("#emptyShop").addEventListener("click", () => openCart(false));
       return;
     }
@@ -824,7 +825,8 @@
   function dealNumbers(d) {
     let mrp = 0;
     Object.entries(d.parts).forEach(([id, n]) => { const p = productById(id); mrp += (p.mrp && p.mrp > p.price ? p.mrp : p.price) * n; });
-    return { mrp, price: d.price, save: mrp - d.price, off: Math.round((1 - d.price / mrp) * 100) };
+    if (Object.values(d.parts).reduce((a, n) => a + n, 0) > 1 && mrp % 1000 === 998) mrp += 1; // show combined MRPs as ...999
+    return { mrp, price: d.price, save: mrp - d.price };
   }
   const unitText = (p, n) => {
     const pack = packOf(p);
@@ -860,6 +862,19 @@
     if (!saleOn()) return;
     const links = $("#navLinks");
     if (links && !$(".nav-sale", links)) links.insertAdjacentHTML("afterbegin", `<a href="/#sale" class="nav-sale">Winter Sale</a>`);
+    // The lineup and creatine sections are hidden during the sale, so "Shop" links lead to the deals.
+    $$('a[href="#shop"], a[href="/#shop"]').forEach((a) => a.setAttribute("href", isPdp ? "/#sale" : "#sale"));
+    $$('#navLinks a[href="/#creatine"]').forEach((a) => { a.hidden = true; });
+    if (window.OGSanta) {
+      const pair = config.sale.deals.find((d) => d.parts["og-whey"] === 2);
+      const combo = config.sale.deals.find((d) => d.parts["og-whey"] === 1 && d.parts["og-creatine"] === 1);
+      window.OGSanta.start({ messages: [
+        "Have any doubts? Tap me to reach the OG team!",
+        ...(pair ? [`Ho ho ho! 2 Whey boxes for just ${inr(pair.price)}.`] : []),
+        "Need help with your order? I'm right here.",
+        ...(combo ? [`Whey + Creatine combo: only ${inr(combo.price)} this winter.`] : []),
+      ] });
+    }
     if (isPdp) return;
     document.body.classList.add("winter");
     if (window.OGWinter) window.OGWinter.start();
@@ -879,13 +894,15 @@
     const packNote = packId ? packOf(productById(packId)).contents.map((c) => `${c.count * d.parts[packId]} ${c.name}`).join(" + ") + " sachets" : "";
     const imgs = [];
     ids.forEach((id) => { const p = productById(id); for (let k = 0; k < d.parts[id]; k++) imgs.push(p.flavors[chooser === p ? k % p.flavors.length : 0].main || p.image); });
+    // Singles open the product page; pairs and combos open their own deal page.
+    const href = d.kind === "single" ? productUrl(productById(ids[0])) : `/sale/${encodeURIComponent(d.id)}`;
     const el = document.createElement("article");
     el.className = `deal deal-${d.kind === "combo" ? "combo" : d.kind === "single" ? "single" : "pair"} reveal`;
     el.style.setProperty("--dc", accent);
     el.innerHTML = `
-      <div class="deal-top"><span class="deal-tag">${d.kind === "combo" ? "Combo" : "Buy " + d.parts[ids[0]]}</span><span class="deal-off">${n.off}% off MRP</span></div>
-      <div class="deal-visual">${imgs.slice(0, 3).map((src, i) => `<img src="${esc(src)}" alt="" loading="lazy" style="--i:${i}" />`).join("")}</div>
-      <h3>${esc(dealTitle(d))}</h3>
+      <div class="deal-top"><span class="deal-tag">${d.kind === "combo" ? "Combo" : "Buy " + d.parts[ids[0]]}</span><a class="deal-more" href="${href}">View details <span aria-hidden="true">→</span></a></div>
+      <a class="deal-visual" href="${href}" aria-label="View ${esc(dealTitle(d))} details">${imgs.slice(0, 3).map((src, i) => `<img src="${esc(src)}" alt="" loading="lazy" style="--i:${i}" />`).join("")}</a>
+      <h3><a href="${href}">${esc(dealTitle(d))}</a></h3>
       <p class="deal-what">${ids.map((id) => esc(unitText(productById(id), d.parts[id]))).join(" + ")}</p>
       <div class="deal-ladder" role="group" aria-label="Price comparison">
         <div class="rung"><span>MRP</span><s>${inr(n.mrp)}</s></div>
@@ -946,6 +963,139 @@
         <span class="pd-price"><s>${inr(n.mrp)}</s><b>${inr(d.price)}</b></span>
         <span class="pd-add" aria-hidden="true">+</span></button>`; }).join("")}
     </div>`;
+  }
+
+  // ---------- Shared product/deal page blocks ----------
+  const pageTrust = (upi) => `
+          <ul class="pdp-trust">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span><b>2–3 days</b> to TN, KA &amp; KL · 7 days elsewhere*</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>100% prepaid</b> · ${upi ? "pay by any UPI app" : "UPI, cards &amp; netbanking"}</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span><b>Certified</b> · GMP · HACCP · ISO 22000</span></li>
+          </ul>
+
+          <form class="pin-check pdp-pin" id="pdpPinForm" autocomplete="off">
+            <label for="pdpPin">Check delivery to your pincode</label>
+            <div class="pin-row"><input id="pdpPin" inputmode="numeric" maxlength="6" placeholder="e.g. 600001" aria-describedby="pdpPinResult" /><button class="btn btn-ghost" type="submit">Check</button></div>
+            <p class="pin-result" id="pdpPinResult" role="status"></p>
+          </form>`;
+  const pageShipping = (upi) => `
+          <details><summary>Delivery<i></i></summary><p>We deliver across India. Orders to Tamil Nadu, Karnataka and Kerala reach you in 2–3 days; everywhere else within 7 days. Both are subject to availability. Track any order on the <a href="/track">Track order</a> page.</p></details>
+          <details><summary>Payment &amp; refunds<i></i></summary><p>${upi ? "All orders are prepaid by UPI. Scan our QR with GPay, PhonePe, Paytm or any UPI app at checkout." : "All orders are prepaid online via UPI, debit/credit card or netbanking."} No cash on delivery. See our <a href="/policies">policies</a> for cancellations and refunds.</p></details>`;
+
+  // ---------- Deal page (/sale/<deal id>) ----------
+  function renderDealPage(id) {
+    const root = $("#pdp");
+    const d = saleOn() ? config.sale.deals.find((x) => x.id === id && dealReady(x)) : null;
+    if (!d) {
+      document.title = "Offer ended | OG";
+      root.innerHTML = `<div class="pdp-missing"><h1 class="section-title">Offer <span class="hl">ended.</span></h1><p>This Winter Sale offer isn't available right now.</p><a class="btn btn-fire" href="${saleOn() ? "/#sale" : "/#shop"}">${saleOn() ? "See all deals" : "Shop the lineup"}</a></div>`;
+      return;
+    }
+    const n = dealNumbers(d), ids = Object.keys(d.parts), items = ids.map((pid) => ({ p: productById(pid), qty: d.parts[pid] }));
+    const upi = config.paymentMode === "upi";
+    const title = dealTitle(d);
+    const inStock = items.every(({ p }) => p.inStock);
+    const chooser = items.map((x) => x.p).find((p) => !packOf(p) && p.flavors.length > 1);
+    const lead = items.find(({ p }) => packOf(p)) || items[0];
+    document.title = `${title} · Winter Sale | OG`;
+    root.style.setProperty("--accent", safeColor(lead.p.flavors[0].color) || safeColor(lead.p.accent) || "#f7931e");
+
+    const imgs = [];
+    const addImg = (src, alt) => { if (src && !imgs.some((i) => i.src === src)) imgs.push({ src, alt }); };
+    items.forEach(({ p }) => { p.flavors.forEach((f) => addImg(f.main, `${p.name}, ${f.name}`)); addImg(p.image, p.name); });
+    items.forEach(({ p }) => { const pack = packOf(p); (pack ? pack.contents : p.flavors).forEach((c) => addImg(c.image, `${c.name} sachet`)); });
+
+    const others = config.sale.deals.filter((x) => x.id !== d.id && dealReady(x));
+    root.innerHTML = `
+      <nav class="pdp-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/#sale">Winter Sale</a><span>/</span><b>${esc(title)}</b></nav>
+      <div class="pdp-grid">
+        <div class="pdp-gallery">
+          <div class="pdp-stage deal-stage">
+            <span class="deal-tag deal-stage-tag">${d.kind === "combo" ? "Combo" : "Buy " + d.parts[ids[0]]}</span>
+            <div class="deal-stage-imgs" id="dealHero">${items.flatMap(({ p, qty }) => Array.from({ length: qty }, (_, k) => `<img src="${esc((chooser === p ? p.flavors[k % p.flavors.length] : p.flavors[0]).main || p.image)}" alt="${esc(p.name)}" />`)).join("")}</div>
+          </div>
+          ${imgs.length > 1 ? `<div class="pdp-thumbs" role="list">${imgs.map((im, i) => `<button class="pdp-thumb" role="listitem" data-i="${i}" aria-label="Show image ${i + 1}"><img src="${esc(im.src)}" alt="" loading="lazy" /></button>`).join("")}</div>` : ""}
+        </div>
+
+        <div class="pdp-info">
+          <p class="eyebrow">Winter Sale · ${d.kind === "combo" ? "Combo" : "Buy " + d.parts[ids[0]]}</p>
+          <h1 class="pdp-title">${esc(title)}</h1>
+          <p class="pdp-sub">${items.map(({ p, qty }) => esc(unitText(p, qty))).join(" + ")}</p>
+          <div class="pdp-price"><b>${inr(d.price)}</b><s>MRP ${inr(n.mrp)}</s></div>
+          <p class="pdp-tax">Inclusive of all taxes${config.shippingFee ? "" : " · Free shipping"} · <b class="deal-page-save">You save ${inr(n.save)} on MRP</b></p>
+
+          <div class="pdp-pack">
+            <p class="pdp-label">What's included</p>
+            <div class="deal-items">
+              ${items.map(({ p, qty }) => { const pack = packOf(p); return `<a class="deal-item" href="${productUrl(p)}">
+                <span class="deal-item-img" style="--accent:${esc(safeColor(p.flavors[0].color) || safeColor(p.accent) || "#f7931e")}"><img src="${esc(p.flavors[0].main || p.image)}" alt="" loading="lazy" /></span>
+                <span class="deal-item-body"><b>${qty > 1 ? qty + " × " : ""}${esc(p.name.replace(/^OG\s+/, ""))}</b><small>${esc(pack ? contentsText(pack).replace(/\((\d+) Sachets\)/g, (m, c) => `(${c * qty} Sachets)`) : p.subtitle)}</small><span class="deal-item-link">View product details →</span></span>
+              </a>`; }).join("")}
+            </div>
+          </div>
+
+          ${chooser ? `<div class="pdp-opt">
+            <p class="pdp-label">${esc(shortTitle(chooser))} flavour: <b id="dealFlavorName">${esc(chooser.flavors[0].name)}</b></p>
+            <div class="p-flavors" role="radiogroup" aria-label="Flavour">
+              ${chooser.flavors.map((f, i) => `<button type="button" class="p-flavor${i === 0 ? " active" : ""}${f.color ? " has-color" : ""}" role="radio" aria-checked="${i === 0}" data-choice="${esc(f.name)}"${flavorStyle(f)}>${esc(f.name)}${d.parts[chooser.id] > 1 ? " ×" + d.parts[chooser.id] : ""}</button>`).join("")}
+              ${d.parts[chooser.id] > 1 ? `<button type="button" class="p-flavor" role="radio" aria-checked="false" data-choice="mix">One of each</button>` : ""}
+            </div>
+          </div>` : ""}
+
+          <div class="pdp-buy" id="pdpBuy">
+            <button class="btn ${inStock ? "btn-fire" : "btn-ghost"} pdp-add" id="pdpAdd" ${inStock ? "" : "disabled"}>${inStock ? (d.kind === "combo" ? "Add combo to cart" : "Add both to cart") : "Out of stock"}</button>
+          </div>
+          ${inStock ? `<button class="btn btn-dark btn-block pdp-now" id="pdpNow">Buy it now</button>` : ""}
+          ${pageTrust(upi)}
+        </div>
+      </div>
+
+      <section class="faq pdp-faq">
+        <div class="faq-list">
+          ${items.map(({ p }, i) => { const dd = DETAILS[p.id] || { about: [p.description] }; return `<details${i === 0 ? " open" : ""}><summary>About ${esc(p.name.replace(/^OG\s+/, ""))}<i></i></summary>${dd.about.map((t) => `<p>${esc(t)}</p>`).join("")}<p><a href="${productUrl(p)}">See full product details</a></p></details>`; }).join("")}
+          <details><summary>How the Winter Sale works<i></i></summary><p>Add this ${d.kind === "combo" ? "combo" : "pair"} to your cart and the winter price of ${inr(d.price)} is applied automatically at checkout. While stocks last.</p></details>
+          ${pageShipping(upi)}
+        </div>
+      </section>
+
+      ${others.length ? `
+      <section class="pdp-more">
+        <p class="eyebrow">More Winter Sale deals</p>
+        <div class="pdp-related">
+          ${others.map((o) => { const on = dealNumbers(o), op = productById(Object.keys(o.parts)[0]); return `<a class="pdp-rel" href="/sale/${esc(o.id)}" style="--accent:${esc(safeColor(op.flavors[0].color) || safeColor(op.accent) || "#f7931e")}">
+            <span class="pdp-rel-img"><img src="${esc(op.flavors[0].main || op.image)}" alt="" loading="lazy" /></span>
+            <span class="pdp-rel-body"><b>${esc(dealTitle(o))}</b><small>MRP <s>${inr(on.mrp)}</s></small><span class="pdp-rel-price">${inr(o.price)}</span></span>
+          </a>`; }).join("")}
+        </div>
+      </section>` : ""}`;
+
+    let choice = chooser ? chooser.flavors[0].name : null;
+    $$(".pdp-opt .p-flavor", root).forEach((b) => b.addEventListener("click", () => {
+      $$(".pdp-opt .p-flavor", root).forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-checked", String(x === b)); });
+      choice = b.dataset.choice;
+      $("#dealFlavorName").textContent = choice === "mix" ? "One of each" : choice;
+      const heroImgs = $$("#dealHero img", root);
+      let k = 0;
+      items.forEach(({ p, qty }) => { for (let j = 0; j < qty; j++, k++) if (p === chooser && heroImgs[k]) { const f = choice === "mix" ? p.flavors[j % p.flavors.length] : flavorOf(p, choice); heroImgs[k].src = f.main || p.image; } });
+    }));
+    $$(".pdp-thumb", root).forEach((t) => t.addEventListener("click", () => {
+      const im = imgs[+t.dataset.i];
+      $("#dealHero", root).innerHTML = `<img src="${esc(im.src)}" alt="${esc(im.alt)}" />`;
+      $$(".pdp-thumb", root).forEach((x) => x.classList.toggle("on", x === t));
+    }));
+    const add = () => addDeal(dealPicks(d, chooser ? { [chooser.id]: choice } : {}));
+    if (inStock) {
+      $("#pdpAdd").addEventListener("click", add);
+      $("#pdpNow").addEventListener("click", () => { add(); setTimeout(() => $("#toDetails").click(), 260); });
+    }
+    bindPinCheck($("#pdpPinForm"), $("#pdpPin"), $("#pdpPinResult"));
+
+    $("#buybarTitle").textContent = title;
+    $("#buybarPrice").textContent = `${inr(d.price)} · save ${inr(n.save)}`;
+    const cta = $("#buybarCta");
+    cta.textContent = inStock ? "Add to cart" : "Out of stock";
+    cta.addEventListener("click", (e) => { e.preventDefault(); if (inStock) add(); });
+    onScroll();
   }
 
   // ---------- Product page ----------
@@ -1029,7 +1179,7 @@
           <p class="eyebrow">${esc(d.eyebrow)}</p>
           <h1 class="pdp-title">${esc(name)}</h1>
           <p class="pdp-sub">${esc(p.subtitle)}</p>
-          <div class="pdp-price"><b>${inr(p.price)}</b>${off ? `<s>MRP ${inr(p.mrp)}</s><span class="off">${off}% off</span>` : ""}</div>
+          <div class="pdp-price"><b>${inr(p.price)}</b>${off ? `<s>MRP ${inr(p.mrp)}</s>` : ""}</div>
           <p class="pdp-tax">Inclusive of all taxes${config.shippingFee ? "" : " · Free shipping"}</p>
           ${p.inStock ? pdpSaleBox(p) : ""}
           ${d.highlights.length ? `<ul class="pdp-highlights">${d.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
@@ -1056,17 +1206,7 @@
           </div>
           ${p.inStock ? `<button class="btn btn-dark btn-block pdp-now" id="pdpNow">Buy it now</button>` : ""}
 
-          <ul class="pdp-trust">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span><b>2–3 days</b> to TN, KA &amp; KL · 7 days elsewhere*</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>100% prepaid</b> · ${upi ? "pay by any UPI app" : "UPI, cards &amp; netbanking"}</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span><b>Certified</b> · GMP · HACCP · ISO 22000</span></li>
-          </ul>
-
-          <form class="pin-check pdp-pin" id="pdpPinForm" autocomplete="off">
-            <label for="pdpPin">Check delivery to your pincode</label>
-            <div class="pin-row"><input id="pdpPin" inputmode="numeric" maxlength="6" placeholder="e.g. 600001" aria-describedby="pdpPinResult" /><button class="btn btn-ghost" type="submit">Check</button></div>
-            <p class="pin-result" id="pdpPinResult" role="status"></p>
-          </form>
+          ${pageTrust(upi)}
         </div>
       </div>
 
@@ -1074,8 +1214,7 @@
         <div class="faq-list">
           <details open><summary>Description<i></i></summary>${d.about.map((t) => `<p>${esc(t)}</p>`).join("")}</details>
           ${d.how.length ? `<details><summary>How to use<i></i></summary><ol class="pdp-how">${d.how.map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol></details>` : ""}
-          <details><summary>Delivery<i></i></summary><p>We deliver across India. Orders to Tamil Nadu, Karnataka and Kerala reach you in 2–3 days; everywhere else within 7 days. Both are subject to availability. Track any order on the <a href="/track">Track order</a> page.</p></details>
-          <details><summary>Payment &amp; refunds<i></i></summary><p>${upi ? "All orders are prepaid by UPI. Scan our QR with GPay, PhonePe, Paytm or any UPI app at checkout." : "All orders are prepaid online via UPI, debit/credit card or netbanking."} No cash on delivery. See our <a href="/policies">policies</a> for cancellations and refunds.</p></details>
+          ${pageShipping(upi)}
         </div>
       </section>
 
@@ -1141,6 +1280,6 @@
   // ---------- Boot ----------
   renderCart();
   Promise.all([api("/api/config"), api("/api/products")])
-    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); startWinter(); renderProducts(); renderSale(); renderCart(); if (isPdp) renderPdp(pdpMatch[1]); })
+    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); startWinter(); renderProducts(); renderSale(); renderCart(); if (pdpMatch) renderPdp(pdpMatch[1]); else if (dealMatch) renderDealPage(dealMatch[1]); })
     .catch(() => { if (isPdp) $("#pdp").innerHTML = `<p class="pdp-missing">Couldn't load this product. Please refresh the page.</p>`; $("#products").innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--muted)">Couldn't load products. Please refresh the page.</p>`; });
 })();
