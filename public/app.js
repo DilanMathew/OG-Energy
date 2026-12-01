@@ -806,7 +806,7 @@
       highlights: ["24g protein per sachet", "28 sachets × 34g", "Imported from Europe", "Dairy-free"],
       about: [
         "OG Fermented Yeast Protein is a dairy-free protein source imported from Europe, in the same grab-and-go 34g sachet format.",
-        "Every sachet carries 24g of protein. One sachet a day is one box a month.",
+        "Each box holds 28 sachets: 14 Choco Berry and 14 Vanilla. Switch flavours whenever you like. Every sachet carries 24g of protein, and one sachet a day is one box a month.",
       ],
       how: HOW_PROTEIN,
       gallery: ["/img/lineup.webp"],
