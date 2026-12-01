@@ -8,6 +8,7 @@ const db = require("./lib/db");
 const pay = require("./lib/payments");
 const { buildDemoOrders } = require("./lib/demo");
 const totp = require("./lib/totp");
+const Deals = require("./public/deals.js");
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, "public");
@@ -255,6 +256,8 @@ function validateCustomer(c = {}) {
   return { customer: out, errors };
 }
 
+const saleOn = async () => (await db.getSetting("winter_sale", "0")) === "1";
+
 async function priceCart(rawItems) {
   if (!Array.isArray(rawItems) || !rawItems.length) throw Object.assign(new Error("Your cart is empty"), { status: 400 });
   if (rawItems.length > 20) throw Object.assign(new Error("Too many items"), { status: 400 });
@@ -280,7 +283,16 @@ async function priceCart(rawItems) {
   }
   const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0);
   const shipping = Math.max(0, parseInt(await db.getSetting("shipping_fee", "0"), 10) || 0);
-  return { items: items.map(({ product, ...rest }) => rest), subtotal, shipping, total: subtotal + shipping };
+  // Winter sale: the same deal maths as the cart (public/deals.js), worked out here so the amount charged is ours.
+  let discount = 0, deals = [];
+  if (await saleOn()) {
+    const counts = {}, prices = {};
+    for (const it of items) { counts[it.productId] = (counts[it.productId] || 0) + it.qty; prices[it.productId] = it.price; }
+    const r = Deals.best(counts, prices);
+    discount = Math.min(r.discount, subtotal);
+    deals = r.applied;
+  }
+  return { items: items.map(({ product, ...rest }) => rest), subtotal, discount, deals, shipping, total: subtotal - discount + shipping };
 }
 
 function newOrderId() {
@@ -293,7 +305,7 @@ function newOrderId() {
 
 const publicOrder = (o) => ({
   id: o.id, status: o.status, createdAt: o.createdAt, paidAt: o.paidAt, items: o.items,
-  subtotal: o.subtotal, shipping: o.shipping, total: o.total, tracking: o.tracking,
+  subtotal: o.subtotal, discount: o.discount, deals: o.deals, shipping: o.shipping, total: o.total, tracking: o.tracking,
   city: o.customer.city, state: o.customer.state, eta: etaFor(o.customer.state),
   paymentProvider: o.paymentProvider,
   paymentRef: o.paymentProvider === "upi" && o.paymentId ? "••••" + String(o.paymentId).slice(-4) : null,
@@ -316,6 +328,7 @@ async function handleApi(req, res, url) {
       priorityStates: Object.keys(PRIORITY),
       eta: { priority: ETA_FAST, standard: ETA_STD },
       shippingFee: parseInt(await db.getSetting("shipping_fee", "0"), 10) || 0,
+      sale: (await saleOn()) ? { on: true, deals: Deals.DEALS } : { on: false, deals: [] },
     });
   }
   if (m === "GET" && p === "/api/products") {
@@ -501,10 +514,10 @@ async function handleApi(req, res, url) {
         if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // guard against spreadsheet formula injection
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
-      const head = ["Order ID", "Created", "Status", "Name", "Phone", "Email", "Address", "City", "State", "Pincode", "Items", "Subtotal", "Shipping", "Total", "Payment ID", "Paid at", "Tracking"];
+      const head = ["Order ID", "Created", "Status", "Name", "Phone", "Email", "Address", "City", "State", "Pincode", "Items", "Subtotal", "Discount", "Shipping", "Total", "Payment ID", "Paid at", "Tracking"];
       const lines = rows.map((o) => [o.id, o.createdAt, o.status, o.customer.name, o.customer.phone, o.customer.email,
         [o.customer.address1, o.customer.address2].filter(Boolean).join(", "), o.customer.city, o.customer.state, o.customer.pincode,
-        o.items.map((i) => `${i.qty}× ${i.name} (${i.flavor})`).join("; "), o.subtotal, o.shipping, o.total, o.paymentId, o.paidAt, o.tracking].map(esc).join(","));
+        o.items.map((i) => `${i.qty}× ${i.name} (${i.flavor})`).join("; "), o.subtotal, o.discount, o.shipping, o.total, o.paymentId, o.paidAt, o.tracking].map(esc).join(","));
       res.writeHead(200, { ...BASE_HEADERS, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="og-orders-${db.istDay()}.csv"`, "Cache-Control": "no-store" });
       return res.end("﻿" + [head.join(","), ...lines].join("\n"));
     }
@@ -601,6 +614,10 @@ async function handleApi(req, res, url) {
           if (v.length < 2) return fail(res, 400, "Enter the account holder name shown in UPI apps");
           await db.setSetting("upi_payee", v);
         }
+        if (b.winterSale !== undefined) {
+          await db.setSetting("winter_sale", b.winterSale ? "1" : "0");
+          console.log(`[og] winter sale turned ${b.winterSale ? "ON" : "OFF"} from ${clientIp(req)}`);
+        }
         if (b.reminderTemplate !== undefined) {
           const t = String(b.reminderTemplate).replace(/\r/g, "").trim().slice(0, 1000);
           if (!t) return fail(res, 400, "The reminder message can't be empty");
@@ -610,7 +627,7 @@ async function handleApi(req, res, url) {
       const u = await upiConfig();
       return json(res, 200, {
         shippingFee: parseInt(await db.getSetting("shipping_fee", "0"), 10) || 0, reminderTemplate: await reminderTemplate(),
-        upiId: u.vpa, upiPayee: u.payee, upiQrImage: pay.UPI_QR_IMAGE,
+        upiId: u.vpa, upiPayee: u.payee, upiQrImage: pay.UPI_QR_IMAGE, winterSale: await saleOn(),
       });
     }
   }

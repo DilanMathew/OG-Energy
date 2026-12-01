@@ -246,6 +246,7 @@
       <div class="d-sec"><h4>Ship to</h4><div class="d-addr">${esc(addr)}</div><div class="muted" style="margin-top:6px">${esc(c.email)}</div><button class="copy" id="dCopy">Copy address</button></div>
       <div class="d-sec"><h4>Items</h4>
         ${o.items.map((i) => `<div class="d-row"><span>${i.qty} × ${esc(i.name)} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
+        ${o.discount ? `<div class="d-row"><span>Winter Sale${o.deals && o.deals.length ? ` (${o.deals.map((d) => `${esc(d.name)}${d.times > 1 ? " ×" + d.times : ""}`).join(", ")})` : ""}</span><b style="color:var(--ok)">−${inr(o.discount)}</b></div>` : ""}
         <div class="d-row"><span>Shipping</span><b>${inr(o.shipping)}</b></div>
         <div class="d-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Total</span><b>${inr(o.total)}</b></div>
       </div>
@@ -421,6 +422,7 @@
   async function loadSettings() {
     const s = await api("/api/admin/settings");
     $("#shipFee").value = s.shippingFee;
+    renderSale(s.winterSale);
     $("#remTemplate").value = s.reminderTemplate;
     renderUpiSettings(s);
     renderSecurity();
@@ -434,6 +436,18 @@
   $("#shipForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try { await api("/api/admin/settings", { method: "PATCH", body: JSON.stringify({ shippingFee: $("#shipFee").value }) }); toast("Shipping fee saved"); }
+    catch (err) { toast(err.message); }
+  });
+
+  function renderSale(on) {
+    $("#saleState").textContent = on ? "ON" : "OFF";
+    $("#saleState").className = "sale-state" + (on ? " on" : "");
+    $("#saleToggle").textContent = on ? "Turn sale off" : "Turn sale on";
+    $("#saleToggle").dataset.on = on ? "1" : "";
+  }
+  $("#saleToggle").addEventListener("click", async () => {
+    const turnOn = !$("#saleToggle").dataset.on;
+    try { const s = await api("/api/admin/settings", { method: "PATCH", body: JSON.stringify({ winterSale: turnOn }) }); renderSale(s.winterSale); toast(s.winterSale ? "Winter Sale is live" : "Winter Sale turned off"); }
     catch (err) { toast(err.message); }
   });
 

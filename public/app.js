@@ -316,7 +316,7 @@
   const spawn = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : H + 10, r: Math.random() * 2.2 + 0.4, vy: Math.random() * 0.7 + 0.25, vx: (Math.random() - 0.5) * 0.3, life: Math.random() * 0.6 + 0.4, hue: 22 + Math.random() * 18, t: Math.random() * 100 });
   function resize() { W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); embers = Array.from({ length: Math.round(Math.min(60, (W * H) / 22000)) }, () => spawn(true)); }
   function draw() {
-    if (heroVisible) {
+    if (heroVisible && !document.body.classList.contains("winter")) {
       ctx.clearRect(0, 0, W, H);
       for (const e of embers) {
         e.t += 0.02; e.y -= e.vy; e.x += e.vx + Math.sin(e.t) * 0.3;
@@ -370,6 +370,7 @@
           <img class="p-img" src="${esc(f0.main || p.image)}" alt="${esc(p.name)}, ${esc(f0.name)}" loading="lazy" />
           ${hasSachet ? `<img class="p-sachet${firstImg ? "" : " gone"}" src="${esc(firstImg || p.flavors.find((f) => f.image && f.image !== p.image).image)}" alt="" loading="lazy" />` : ""}
           ${!p.inStock ? `<span class="p-badge sold">Out of stock</span>` : p.lowStock ? `<span class="p-badge low">Only ${p.lowStock} left</span>` : ""}
+          ${p.inStock ? saleBadge(p) : ""}
         </a>
         <div class="p-body">
           <h3><a href="${productUrl(p)}">${esc(p.name.replace(/^OG\s+/, ""))}</a></h3>
@@ -475,12 +476,27 @@
     setTimeout(() => openCart(true), 220);
   }
 
+  // Winter Sale maths lives in deals.js, shared with the server, so the cart shows exactly what is charged.
+  const saleOn = () => !!(config.sale && config.sale.on && window.OGDeals);
+  function cartCounts(lines) {
+    const counts = {}, prices = {};
+    lines.forEach((l) => { counts[l.productId] = (counts[l.productId] || 0) + l.qty; prices[l.productId] = l.product.price; });
+    products.forEach((p) => { if (!(p.id in prices)) prices[p.id] = p.price; });
+    return { counts, prices };
+  }
   function cartTotals() {
     const lines = cart.map((l) => ({ ...l, product: productById(l.productId) })).filter((l) => l.product);
     const subtotal = lines.reduce((a, l) => a + l.product.price * l.qty, 0);
+    let discount = 0, deals = [];
+    if (saleOn() && lines.length) {
+      const { counts, prices } = cartCounts(lines);
+      const r = OGDeals.best(counts, prices, config.sale.deals);
+      discount = Math.min(r.discount, subtotal); deals = r.applied;
+    }
     const shipping = lines.length ? config.shippingFee : 0;
-    return { lines, subtotal, shipping, total: subtotal + shipping };
+    return { lines, subtotal, discount, deals, shipping, total: subtotal - discount + shipping };
   }
+  const dealsLabel = (deals) => deals.map((d) => d.name + (d.times > 1 ? " ×" + d.times : "")).join(" · ");
 
   function renderCart() {
     if (products.length) {
@@ -493,8 +509,10 @@
       });
       cart = merged.filter((l) => { const p = productById(l.productId); return p && p.flavors.some((f) => f.name === l.flavor); });
     }
-    const { lines, subtotal, shipping, total } = cartTotals();
+    const { lines, subtotal, discount, deals, shipping, total } = cartTotals();
     const count = cart.reduce((a, l) => a + l.qty, 0);
+    $("#cartSaleRow").hidden = !discount;
+    if (discount) { $("#cartSaleLabel").textContent = "Winter Sale · " + dealsLabel(deals); $("#cartSale").textContent = "−" + inr(discount); }
     cartCount.textContent = count;
     cartCount.classList.toggle("show", count > 0);
     $("#cartSubtotal").textContent = inr(subtotal);
@@ -524,6 +542,17 @@
       $(".ci-remove", row).addEventListener("click", () => change(-l.qty));
       box.appendChild(row);
     });
+    if (saleOn()) {
+      const { counts, prices } = cartCounts(lines);
+      const n = OGDeals.nudge(counts, prices, config.sale.deals), np = n && productById(n.productId);
+      if (np && np.inStock) {
+        const tip = document.createElement("div");
+        tip.className = "cart-nudge";
+        tip.innerHTML = `<span class="nudge-flake" aria-hidden="true">❄</span><p>Add <b>${esc(np.name.replace(/^OG\s+/, ""))}</b> and save <b>${inr(n.gain)}</b> more with the Winter Sale.</p><button class="btn btn-sm btn-fire" type="button">Add · ${inr(np.price)}</button>`;
+        $("button", tip).addEventListener("click", () => addToCart(np.id, np.flavors[0].name, 1));
+        box.appendChild(tip);
+      }
+    }
   }
 
   // ---------- Drawer & steps ----------
@@ -570,9 +599,10 @@
     small.classList.toggle("hint", !!hint);
   }
   function renderSummary() {
-    const { lines, subtotal, shipping, total } = cartTotals();
+    const { lines, subtotal, discount, deals, shipping, total } = cartTotals();
     $("#summary").innerHTML =
       lines.map((l) => `<div><span>${l.qty} × ${esc(l.product.name.replace(/^OG\s+/, ""))} (${esc(l.flavor)})</span><b>${inr(l.product.price * l.qty)}</b></div>`).join("") +
+      (discount ? `<div class="sum-sale"><span>Winter Sale · ${esc(dealsLabel(deals))}</span><b>−${inr(discount)}</b></div>` : "") +
       `<div><span>Shipping</span><b>${shipping ? inr(shipping) : "Free"}</b></div><div class="tot"><span>Total to pay</span><b>${inr(total)}</b></div>`;
     const upi = config.paymentMode === "upi";
     $("#payBtn").textContent = pending
@@ -716,6 +746,7 @@
       <div class="order-box">
         <div><span>Order ID</span><b class="order-id">${esc(order.id)}</b></div>
         ${order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
+        ${order.discount ? `<div class="sum-sale"><span>Winter Sale</span><b>−${inr(order.discount)}</b></div>` : ""}
         <div><span>Amount</span><b>${inr(order.total)}</b></div>
         ${order.paymentRef ? `<div><span>UPI reference</span><b>${esc(order.paymentRef)}</b></div>` : ""}
         <div><span>Status</span><b>Verifying payment</b></div>
@@ -735,6 +766,7 @@
       <div class="order-box">
         <div><span>Order ID</span><b class="order-id">${esc(order.id)}</b></div>
         ${order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
+        ${order.discount ? `<div class="sum-sale"><span>Winter Sale</span><b>−${inr(order.discount)}</b></div>` : ""}
         <div><span>Paid</span><b>${inr(order.total)}</b></div>
       </div>
       <p style="font-size:13px">Save your order ID. Track it any time with your mobile number.</p>
@@ -781,6 +813,140 @@
   });
   }
   bindPinCheck($("#pinForm"), $("#pinInput"), $("#pinResult"));
+
+  // ---------- Winter Sale ----------
+  const shortTitle = (p) => p.shortName.replace(/\s*\+\s*Taurine$/i, "");
+  const dealTitle = (d) => {
+    const parts = Object.entries(d.parts);
+    return parts.length === 1 ? shortTitle(productById(parts[0][0])) + (parts[0][1] > 1 ? ` × ${parts[0][1]}` : "") : parts.map(([id]) => shortTitle(productById(id))).join(" + ");
+  };
+  const dealReady = (d) => Object.keys(d.parts).every((id) => productById(id));
+  function dealNumbers(d) {
+    let mrp = 0;
+    Object.entries(d.parts).forEach(([id, n]) => { const p = productById(id); mrp += (p.mrp && p.mrp > p.price ? p.mrp : p.price) * n; });
+    return { mrp, price: d.price, save: mrp - d.price, off: Math.round((1 - d.price / mrp) * 100) };
+  }
+  const unitText = (p, n) => {
+    const pack = packOf(p);
+    if (pack) { const per = pack.contents.reduce((a, c) => a + c.count, 0); return `${n > 1 ? n + " boxes · " : ""}${per * n} sachets`; }
+    const unit = (p.subtitle.split(" · ")[0] || "").trim();
+    return n > 1 ? `${n} × ${unit}` : unit;
+  };
+  // Which flavour goes in the cart for each item of a deal. choices: { productId: flavourName | "mix" }.
+  function dealPicks(d, choices = {}) {
+    const out = [];
+    Object.entries(d.parts).forEach(([id, n]) => {
+      const p = productById(id);
+      for (let k = 0; k < n; k++) {
+        const c = choices[id];
+        const fl = c === "mix" ? p.flavors[k % p.flavors.length].name : p.flavors.some((f) => f.name === c) ? c : p.flavors[0].name;
+        out.push({ productId: id, flavor: fl });
+      }
+    });
+    return out;
+  }
+  function addDeal(picks) {
+    const grouped = new Map();
+    picks.forEach((x) => { const k = x.productId + "|" + x.flavor; grouped.set(k, (grouped.get(k) || 0) + 1); });
+    grouped.forEach((q, k) => { const [id, fl] = k.split("|"); addToCart(id, fl, q); });
+  }
+  const saleBadge = (p) => {
+    if (!saleOn()) return "";
+    const d = config.sale.deals.find((x) => x.kind === "pair" && x.parts[p.id] && dealReady(x));
+    return d ? `<span class="p-sale"><i aria-hidden="true">❄</i> ${d.parts[p.id]} for ${inr(d.price)}</span>` : "";
+  };
+
+  function startWinter() {
+    if (!saleOn()) return;
+    const links = $("#navLinks");
+    if (links && !$(".nav-sale", links)) links.insertAdjacentHTML("afterbegin", `<a href="/#sale" class="nav-sale">Winter Sale</a>`);
+    if (isPdp) return;
+    document.body.classList.add("winter");
+    if (window.OGWinter) window.OGWinter.start();
+    const eb = $(".hero-copy .eyebrow");
+    if (eb) eb.innerHTML = `<span class="dot"></span> The Grand Winter Sale is on`;
+    const cta = $(".hero-ctas .btn-fire");
+    if (cta) { cta.setAttribute("href", "#sale"); $("span", cta).textContent = "Shop the sale"; }
+  }
+
+  function dealCard(d) {
+    const n = dealNumbers(d), ids = Object.keys(d.parts);
+    const lead = productById(ids.find((id) => packOf(productById(id))) || ids[0]);
+    const accent = safeColor(lead.flavors[0].color) || safeColor(lead.accent) || "#f7931e";
+    const chooser = ids.map(productById).find((p) => !packOf(p) && p.flavors.length > 1);
+    // What's inside a pair of mixed boxes, e.g. "28 Swiss Choco + 28 Vanilla sachets".
+    const packId = ids.find((id) => packOf(productById(id)));
+    const packNote = packId ? packOf(productById(packId)).contents.map((c) => `${c.count * d.parts[packId]} ${c.name}`).join(" + ") + " sachets" : "";
+    const imgs = [];
+    ids.forEach((id) => { const p = productById(id); for (let k = 0; k < d.parts[id]; k++) imgs.push(p.flavors[chooser === p ? k % p.flavors.length : 0].main || p.image); });
+    const el = document.createElement("article");
+    el.className = `deal deal-${d.kind === "combo" ? "combo" : d.kind === "single" ? "single" : "pair"} reveal`;
+    el.style.setProperty("--dc", accent);
+    el.innerHTML = `
+      <div class="deal-top"><span class="deal-tag">${d.kind === "combo" ? "Combo" : "Buy " + d.parts[ids[0]]}</span><span class="deal-off">${n.off}% off MRP</span></div>
+      <div class="deal-visual">${imgs.slice(0, 3).map((src, i) => `<img src="${esc(src)}" alt="" loading="lazy" style="--i:${i}" />`).join("")}</div>
+      <h3>${esc(dealTitle(d))}</h3>
+      <p class="deal-what">${ids.map((id) => esc(unitText(productById(id), d.parts[id]))).join(" + ")}</p>
+      <div class="deal-ladder" role="group" aria-label="Price comparison">
+        <div class="rung"><span>MRP</span><s>${inr(n.mrp)}</s></div>
+        <div class="rung now"><span>Winter price</span><b>${inr(d.price)}</b></div>
+      </div>
+      <div class="deal-meter" aria-hidden="true"><i class="m-now" style="--w:${(d.price / n.mrp) * 100}%"></i></div>
+      <p class="deal-save">You save <b>${inr(n.save)}</b> on MRP</p>
+      ${!chooser && packNote ? `<p class="deal-note">${esc(packNote)}</p>` : ""}
+      ${chooser ? `<div class="deal-choose" role="radiogroup" aria-label="${esc(shortTitle(chooser))} flavour">
+        ${chooser.flavors.map((f, i) => `<button type="button" class="p-flavor${i === 0 ? " active" : ""}${f.color ? " has-color" : ""}" role="radio" aria-checked="${i === 0}" data-choice="${esc(f.name)}"${flavorStyle(f)}>${esc(f.name)}${d.parts[chooser.id] > 1 ? " ×" + d.parts[chooser.id] : ""}</button>`).join("")}
+        ${d.parts[chooser.id] > 1 ? `<button type="button" class="p-flavor" role="radio" aria-checked="false" data-choice="mix">One of each</button>` : ""}
+      </div>` : ""}
+      <button class="btn btn-fire btn-block deal-add" type="button">${d.kind === "combo" ? "Add combo to cart" : d.kind === "single" ? "Add to cart" : "Add both to cart"}</button>`;
+    let choice = chooser ? chooser.flavors[0].name : null;
+    $$(".deal-choose .p-flavor", el).forEach((b) => b.addEventListener("click", () => {
+      $$(".deal-choose .p-flavor", el).forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-checked", String(x === b)); });
+      choice = b.dataset.choice;
+    }));
+    $(".deal-add", el).addEventListener("click", () => addDeal(dealPicks(d, chooser ? { [chooser.id]: choice } : {})));
+    return el;
+  }
+
+  function renderSale() {
+    const sec = $("#sale");
+    const deals = saleOn() && !isPdp ? config.sale.deals.filter(dealReady) : [];
+    sec.hidden = !deals.length;
+    if (!deals.length) return;
+    const maxSave = Math.max(...deals.map((d) => dealNumbers(d).save));
+    $("#saleMax").textContent = inr(maxSave);
+    $("#buybarTitle").textContent = "Winter Sale";
+    $("#buybarPrice").textContent = `Save up to ${inr(maxSave)} on pairs & combos`;
+    $("#buybarCta").setAttribute("href", "#sale");
+    $("#buybarCta").textContent = "Shop the sale";
+    const grid = $("#saleGrid");
+    grid.innerHTML = "";
+    const pairs = deals.filter((d) => d.kind !== "combo"), combos = deals.filter((d) => d.kind === "combo");
+    // Single boxes at their everyday winter price, for customers who want just one.
+    const singles = products.filter((p) => p.inStock && p.mrp && p.mrp > p.price)
+      .map((p) => ({ id: "single-" + p.id, kind: "single", parts: { [p.id]: 1 }, price: p.price }));
+    [[pairs, "sale-row pairs"], [combos, "sale-row combos"], [singles, "sale-row singles"]].forEach(([list, cls]) => {
+      if (!list.length) return;
+      if (cls.endsWith("singles")) grid.insertAdjacentHTML("beforeend", `<p class="sale-sub reveal">Prefer just one?</p>`);
+      const row = document.createElement("div");
+      row.className = cls;
+      list.forEach((d) => row.appendChild(dealCard(d)));
+      grid.appendChild(row);
+    });
+    observeReveals();
+  }
+
+  function pdpSaleBox(p) {
+    const ds = saleOn() ? config.sale.deals.filter((d) => d.parts[p.id] && dealReady(d)) : [];
+    if (!ds.length) return "";
+    return `<div class="pdp-sale">
+      <p class="pdp-sale-h"><span aria-hidden="true">❄</span> Winter Sale <a href="/#sale">All deals</a></p>
+      ${ds.map((d) => { const n = dealNumbers(d); return `<button class="pdp-deal" type="button" data-deal="${esc(d.id)}">
+        <span class="pd-name">${esc(dealTitle(d))}<small>Save ${inr(n.save)} on MRP</small></span>
+        <span class="pd-price"><s>${inr(n.mrp)}</s><b>${inr(d.price)}</b></span>
+        <span class="pd-add" aria-hidden="true">+</span></button>`; }).join("")}
+    </div>`;
+  }
 
   // ---------- Product page ----------
   // Copy here sticks to what is printed on the packs and stated elsewhere on the site.
@@ -865,6 +1031,7 @@
           <p class="pdp-sub">${esc(p.subtitle)}</p>
           <div class="pdp-price"><b>${inr(p.price)}</b>${off ? `<s>MRP ${inr(p.mrp)}</s><span class="off">${off}% off</span>` : ""}</div>
           <p class="pdp-tax">Inclusive of all taxes${config.shippingFee ? "" : " · Free shipping"}</p>
+          ${p.inStock ? pdpSaleBox(p) : ""}
           ${d.highlights.length ? `<ul class="pdp-highlights">${d.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
 
           ${pack ? `
@@ -946,6 +1113,10 @@
       $(".pdp-buy .qty span", root).textContent = qty;
     }));
     const add = () => addToCart(p.id, flavor, qty);
+    $$(".pdp-deal", root).forEach((b) => b.addEventListener("click", () => {
+      const d = config.sale.deals.find((x) => x.id === b.dataset.deal);
+      if (d) addDeal(dealPicks(d, { [p.id]: flavor }));
+    }));
     if (p.inStock) {
       $("#pdpAdd").addEventListener("click", add);
       $("#pdpNow").addEventListener("click", () => { add(); setTimeout(() => $("#toDetails").click(), 260); });
@@ -970,6 +1141,6 @@
   // ---------- Boot ----------
   renderCart();
   Promise.all([api("/api/config"), api("/api/products")])
-    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); renderProducts(); renderCart(); if (isPdp) renderPdp(pdpMatch[1]); })
+    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); startWinter(); renderProducts(); renderSale(); renderCart(); if (isPdp) renderPdp(pdpMatch[1]); })
     .catch(() => { if (isPdp) $("#pdp").innerHTML = `<p class="pdp-missing">Couldn't load this product. Please refresh the page.</p>`; $("#products").innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--muted)">Couldn't load products. Please refresh the page.</p>`; });
 })();
