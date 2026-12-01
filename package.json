@@ -2,7 +2,7 @@
   "name": "og-energy",
   "version": "2.0.0",
   "private": true,
-  "description": "OG — Only Gods. Storefront, prepaid checkout and admin dashboard.",
+  "description": "OG · Only Gods. Storefront, prepaid checkout and admin dashboard.",
   "main": "server.js",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js"

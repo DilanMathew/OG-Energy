@@ -1,4 +1,4 @@
-/* OG — Only Gods · storefront */
+/* OG · Only Gods · storefront */
 (() => {
   "use strict";
 
@@ -26,13 +26,18 @@
   const track = (type) => { fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, type }), keepalive: true }).catch(() => {}); };
   track("visit");
 
+  // Product pages (/products/<id>) are served this same page; the homepage sections are swapped for #pdp.
+  const pdpMatch = location.pathname.match(/^\/products\/([a-z0-9-]{2,40})\/?$/);
+  const isPdp = !!pdpMatch;
+  if (isPdp) { document.body.classList.add("is-pdp"); $("#top").hidden = true; $("#pdp").hidden = false; }
+
   document.body.classList.add("loading");
   $("#year").textContent = new Date().getFullYear();
 
   // ---------- Preloader ----------
   const pre = $("#preloader");
   const finishLoad = () => { pre.classList.add("done"); document.body.classList.remove("loading"); setTimeout(() => document.body.classList.add("ready"), 150); };
-  if (reduced) finishLoad();
+  if (reduced || isPdp) finishLoad();
   else {
     let p = 0;
     const tick = () => {
@@ -79,10 +84,10 @@
   }
   const sachets = $$(".sachet", grid);
   const phases = [
-    ["Week 1 — Start", "Tear the first sachet. 24g of protein, no scoops, no guesswork."],
-    ["Week 2 — Routine", "One sachet, every day. The box on your shelf keeps count so you don't have to."],
-    ["Week 3 — Momentum", "The habit runs itself now. Gym bag, desk drawer, car — OG goes where you go."],
-    ["Week 4 — Own it", "28 days. 28 sachets. Zero missed. Time to order the next box."],
+    ["Week 1: Start", "Tear the first sachet. 24g of protein, no scoops, no guesswork."],
+    ["Week 2: Routine", "One sachet, every day. The box on your shelf keeps count so you don't have to."],
+    ["Week 3: Momentum", "The habit runs itself now. Gym bag, desk drawer, car. OG goes where you go."],
+    ["Week 4: Own it", "28 days. 28 sachets. Zero missed. Time to order the next box."],
   ];
   const journey = $("#journey");
   const weeks = $$(".wk");
@@ -123,6 +128,7 @@
     nav.classList.toggle("hide", y > lastY && y > 600 && !document.body.classList.contains("menu-open"));
     lastY = y;
 
+    if (isPdp) { const b = $("#pdpBuy"); buybar.classList.toggle("show", !!b && b.getBoundingClientRect().bottom < 60); return; }
     const sr = shop.getBoundingClientRect();
     const jr = journey.getBoundingClientRect();
     const visible = (r) => r.top < window.innerHeight * 0.85 && r.bottom > 0;
@@ -342,6 +348,10 @@
     return c ? ` style="--fc:${c};--fct:${t || "#111"}"` : "";
   };
   const flavorOf = (p, name) => p.flavors.find((f) => f.name === name) || p.flavors[0];
+  // A box that holds several flavours (e.g. 14 Swiss Choco + 14 Vanilla) is one option, not a choice.
+  const packOf = (p) => (p.flavors.length === 1 && Array.isArray(p.flavors[0].contents) && p.flavors[0].contents.length ? p.flavors[0] : null);
+  const contentsText = (pack) => pack.contents.map((c) => `${c.name} (${c.count} Sachets)`).join(" / ");
+  const productUrl = (p) => "/products/" + encodeURIComponent(p.id);
   function renderProducts() {
     const wrap = $("#products");
     wrap.innerHTML = "";
@@ -354,20 +364,23 @@
       const hasSachet = p.flavors.some((f) => f.image && f.image !== p.image);
       const firstImg = p.flavors[0].image && p.flavors[0].image !== p.image ? p.flavors[0].image : null;
       card.innerHTML = `
-        <div class="p-stage">
+        <a class="p-stage" href="${productUrl(p)}" aria-label="View ${esc(p.name)}">
           <div class="p-beam"></div>
           <div class="p-ghost" style="--chars:${p.shortName.split(" ")[0].length}">${esc(p.shortName.split(" ")[0])}</div>
-          <img class="p-img" src="${esc(f0.main || p.image)}" alt="${esc(p.name)} — ${esc(f0.name)}" loading="lazy" />
+          <img class="p-img" src="${esc(f0.main || p.image)}" alt="${esc(p.name)}, ${esc(f0.name)}" loading="lazy" />
           ${hasSachet ? `<img class="p-sachet${firstImg ? "" : " gone"}" src="${esc(firstImg || p.flavors.find((f) => f.image && f.image !== p.image).image)}" alt="" loading="lazy" />` : ""}
           ${!p.inStock ? `<span class="p-badge sold">Out of stock</span>` : p.lowStock ? `<span class="p-badge low">Only ${p.lowStock} left</span>` : ""}
-        </div>
+        </a>
         <div class="p-body">
-          <h3>${esc(p.name.replace(/^OG\s+/, ""))}</h3>
+          <h3><a href="${productUrl(p)}">${esc(p.name.replace(/^OG\s+/, ""))}</a></h3>
           <p class="p-sub">${esc(p.subtitle)}</p>
           <p class="p-desc">${esc(p.description)}</p>
-          <div class="p-flavors" role="radiogroup" aria-label="Flavour">
+          ${packOf(p)
+            ? `<div class="p-contents"><span>In every box</span><b>${esc(contentsText(packOf(p)))}</b></div>`
+            : `<div class="p-flavors" role="radiogroup" aria-label="Flavour">
             ${p.flavors.map((f, i) => `<button class="p-flavor${i === 0 ? " active" : ""}${f.color ? " has-color" : ""}" role="radio" aria-checked="${i === 0}" data-flavor="${esc(f.name)}"${flavorStyle(f)}>${esc(f.name)}</button>`).join("")}
-          </div>
+          </div>`}
+          <a class="p-more" href="${productUrl(p)}">View details <span aria-hidden="true">→</span></a>
           <div class="p-buy">
             <div class="p-price"><b>${inr(p.price)}</b>${off ? `<s>${inr(p.mrp)}</s><span class="off">${off}% off</span>` : ""}</div>
             <div class="qty"><button aria-label="Decrease quantity" data-q="-1">−</button><span>1</span><button aria-label="Increase quantity" data-q="1">+</button></div>
@@ -386,7 +399,7 @@
           const img = $(".p-img", card);
           if (!img.src.endsWith(f.main)) {
             img.classList.add("swapping");
-            setTimeout(() => { img.src = f.main; img.alt = `${p.name} — ${f.name}`; img.classList.remove("swapping"); }, 220);
+            setTimeout(() => { img.src = f.main; img.alt = `${p.name}, ${f.name}`; img.classList.remove("swapping"); }, 220);
           }
         }
         if (sachetEl && f) {
@@ -404,7 +417,7 @@
     });
     observeReveals();
     const min = products.filter((p) => p.inStock).reduce((m, p) => Math.min(m, p.price), Infinity);
-    if (isFinite(min)) $("#buybarPrice").textContent = `from ${inr(min)} · delivered across India`;
+    if (isFinite(min) && !isPdp) $("#buybarPrice").textContent = `from ${inr(min)} · delivered across India`;
     renderCreatine();
   }
 
@@ -442,7 +455,7 @@
     sec.style.setProperty("--crt", safeColor(f.text) || "#111");
     if (f.main && !img.src.endsWith(f.main)) {
       img.classList.add("swapping");
-      setTimeout(() => { img.src = f.main; img.alt = `${c.name} — ${f.name}`; img.classList.remove("swapping"); }, 220);
+      setTimeout(() => { img.src = f.main; img.alt = `${c.name}, ${f.name}`; img.classList.remove("swapping"); }, 220);
     }
     $("#crTag").textContent = `120g · ${f.name}`;
   }
@@ -470,7 +483,16 @@
   }
 
   function renderCart() {
-    if (products.length) cart = cart.filter((l) => { const p = productById(l.productId); return p && p.flavors.some((f) => f.name === l.flavor); });
+    if (products.length) {
+      const merged = [];
+      cart.forEach((l) => {
+        const p = productById(l.productId), pack = p && packOf(p);
+        if (pack) l.flavor = pack.name;
+        const same = merged.find((m) => m.productId === l.productId && m.flavor === l.flavor);
+        if (same) same.qty = Math.min(10, same.qty + l.qty); else merged.push(l);
+      });
+      cart = merged.filter((l) => { const p = productById(l.productId); return p && p.flavors.some((f) => f.name === l.flavor); });
+    }
     const { lines, subtotal, shipping, total } = cartTotals();
     const count = cart.reduce((a, l) => a + l.qty, 0);
     cartCount.textContent = count;
@@ -481,7 +503,7 @@
     $("#toDetails").disabled = !lines.length;
     const box = $("#cartItems");
     if (!lines.length) {
-      box.innerHTML = `<div class="cart-empty"><img src="/img/logo-dark.png" alt="" />Your stack is empty.<br/>Day 01 is waiting.<br/><br/><a href="#shop" class="btn btn-ghost btn-sm" id="emptyShop">Shop the lineup</a></div>`;
+      box.innerHTML = `<div class="cart-empty"><img src="/img/logo-dark.png" alt="" />Your stack is empty.<br/>Day 01 is waiting.<br/><br/><a href="/#shop" class="btn btn-ghost btn-sm" id="emptyShop">Shop the lineup</a></div>`;
       $("#emptyShop").addEventListener("click", () => openCart(false));
       return;
     }
@@ -492,7 +514,7 @@
       row.className = "ci";
       row.innerHTML = `
         <div class="ci-thumb" style="--accent:${esc((f && f.color) || p.accent)}"><img src="${esc((f && f.main) || p.image)}" alt="" /></div>
-        <div><h4>${esc(p.name)}</h4><small>${esc(f ? f.name : l.flavor)}${p.inStock ? "" : " · <b style='color:var(--danger)'>Out of stock</b>"}</small>
+        <div><h4>${esc(p.name)}</h4><small>${esc(f && f.contents ? contentsText(f) : f ? f.name : l.flavor)}${p.inStock ? "" : " · <b style='color:var(--danger)'>Out of stock</b>"}</small>
           <div class="qty"><button aria-label="Decrease">−</button><span>${l.qty}</span><button aria-label="Increase">+</button></div></div>
         <div class="ci-price">${inr(p.price * l.qty)}<button class="ci-remove">Remove</button></div>`;
       const [dec, inc] = $$(".qty button", row);
@@ -527,7 +549,7 @@
     const { lines } = cartTotals();
     if (!lines.length) return;
     const oos = lines.find((l) => !l.product.inStock);
-    if (oos) return showToast(`${oos.product.name} is out of stock — please remove it`);
+    if (oos) return showToast(`${oos.product.name} is out of stock. Please remove it`);
     setStep(2);
     track("checkout_start");
     renderSummary();
@@ -639,7 +661,7 @@
       amount: r.payment.amount,
       currency: r.payment.currency,
       order_id: r.payment.gatewayOrderId,
-      name: "OG — Only Gods",
+      name: "OG · Only Gods",
       description: `Order ${r.order.id}`,
       prefill: r.payment.prefill,
       notes: { og_order_id: r.order.id },
@@ -650,7 +672,7 @@
           paid(v.order);
         } catch (e) { $("#formError").textContent = e.message; }
       },
-      modal: { ondismiss: () => { $("#formError").textContent = "Payment not completed. Your order is saved — tap below to try again."; } },
+      modal: { ondismiss: () => { $("#formError").textContent = "Payment not completed. Your order is saved. Tap below to try again."; } },
     });
     rzp.on("payment.failed", (resp) => { $("#formError").textContent = (resp.error && resp.error.description) || "Payment failed. Please try again."; });
     rzp.open();
@@ -665,7 +687,7 @@
       <div class="order-box"><div><span>Order</span><b class="order-id">${esc(r.order.id)}</b></div><div><span>Amount</span><b>${inr(r.order.total)}</b></div></div>
       <button class="btn btn-fire btn-block" id="demoOk">Simulate successful payment</button>
       <button class="btn btn-ghost btn-block" id="demoCancel">Cancel</button>`);
-    $("#demoCancel").addEventListener("click", () => { closeModal(); $("#formError").textContent = "Payment not completed. Your order is saved — tap below to try again."; });
+    $("#demoCancel").addEventListener("click", () => { closeModal(); $("#formError").textContent = "Payment not completed. Your order is saved. Tap below to try again."; });
     $("#demoOk").addEventListener("click", async (e) => {
       e.currentTarget.classList.add("loading");
       try { const v = await api(`/api/orders/${encodeURIComponent(r.order.id)}/demo-pay`, { method: "POST", body: "{}" }); paid(v.order); }
@@ -690,7 +712,7 @@
     openModal(`
       <div class="modal-icon wait"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
       <h3 id="modalTitle">Payment submitted</h3>
-      <p>Thanks! We're verifying your UPI payment of <b>${inr(order.total)}</b>. Once it's confirmed — usually within a few hours — your order ships to ${esc(order.city)}, ${esc(order.state)} ${esc(etaText(order.eta))}*.</p>
+      <p>Thanks! We're verifying your UPI payment of <b>${inr(order.total)}</b>. Once it's confirmed (usually within a few hours), your order ships to ${esc(order.city)}, ${esc(order.state)} ${esc(etaText(order.eta))}*.</p>
       <div class="order-box">
         <div><span>Order ID</span><b class="order-id">${esc(order.id)}</b></div>
         ${order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
@@ -743,19 +765,201 @@
   }
 
   // ---------- Pincode checker ----------
-  $("#pinInput").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
-  $("#pinForm").addEventListener("submit", async (e) => {
+  function bindPinCheck(formEl, input, out) {
+  input.addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
+  formEl.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const pin = $("#pinInput").value, out = $("#pinResult");
+    const pin = input.value;
     out.className = "pin-result";
     if (!/^\d{6}$/.test(pin)) { out.textContent = "Enter a 6-digit pincode"; out.classList.add("no"); return; }
     try {
       const r = await api("/api/pincode/" + pin);
-      if (r.ok && r.priority) { out.textContent = `✓ Express zone — we deliver to ${pin} (${r.state}) in ${r.eta}, subject to availability.`; out.classList.add("ok"); }
+      if (r.ok && r.priority) { out.textContent = `✓ Express zone: we deliver to ${pin} (${r.state}) in ${r.eta}, subject to availability.`; out.classList.add("ok"); }
       else if (r.ok) { out.textContent = `✓ We deliver to ${pin} within 7 days, subject to availability.`; out.classList.add("ok"); }
       else { out.textContent = "That doesn't look like a valid pincode."; out.classList.add("no"); }
     } catch { out.textContent = "Couldn't check right now. Please try again."; out.classList.add("no"); }
   });
+  }
+  bindPinCheck($("#pinForm"), $("#pinInput"), $("#pinResult"));
+
+  // ---------- Product page ----------
+  // Copy here sticks to what is printed on the packs and stated elsewhere on the site.
+  const HOW_PROTEIN = [
+    ["Tear", "Rip open today's sachet. One a day. The box keeps you honest."],
+    ["Shake", "Mix with 200–250ml of cold water or milk until smooth."],
+    ["Keep moving", "Drink it after training or whenever you need a protein hit. Repeat tomorrow."],
+  ];
+  const DETAILS = {
+    "og-whey": {
+      eyebrow: "Whey protein",
+      highlights: ["24g protein per sachet", "28 sachets × 34g", "Imported from Europe", "With papain"],
+      about: [
+        "OG Whey Protein Concentrate is European-imported whey in single-serve 34g sachets. Every sachet carries 24g of protein, pre-measured so every serve is the same.",
+        "Each box holds 28 sachets: 14 Swiss Choco and 14 Vanilla. Switch flavours whenever you like. One sachet a day is one box a month.",
+        "Every serve also includes papain, a naturally occurring enzyme from papaya. Dairy-based protein made from cow's milk.",
+      ],
+      how: HOW_PROTEIN,
+      gallery: ["/img/lineup.webp"],
+    },
+    "og-yeast": {
+      eyebrow: "Dairy-free protein",
+      highlights: ["24g protein per sachet", "28 sachets × 34g", "Imported from Europe", "Dairy-free"],
+      about: [
+        "OG Fermented Yeast Protein is a dairy-free protein source imported from Europe, in the same grab-and-go 34g sachet format.",
+        "Each box holds 28 sachets: 14 Choco Berry and 14 Vanilla. Switch flavours whenever you like. Every sachet carries 24g of protein, and one sachet a day is one box a month.",
+      ],
+      how: HOW_PROTEIN,
+      gallery: ["/img/lineup.webp"],
+    },
+    "og-creatine": {
+      eyebrow: "The strength stack",
+      highlights: ["120g net weight", "Creatine monohydrate", "With taurine", "Vegetarian"],
+      about: [
+        "OG Creatine Monohydrate + Taurine pairs the most researched strength supplement with taurine, in a 120g tub that mixes clean into water.",
+        "Made to improve muscle strength, support cognitive function and boost performance, as stated on the pack.",
+      ],
+      how: [["Measure", "Use the serving size printed on the label."], ["Mix", "Stir into water until dissolved."], ["Follow the label", "Refer to the pack for directions."]],
+      gallery: [],
+    },
+  };
+
+  function renderPdp(id) {
+    const root = $("#pdp");
+    const p = productById(id);
+    if (!p) {
+      document.title = "Product not found | OG";
+      root.innerHTML = `<div class="pdp-missing"><h1 class="section-title">Not <span class="hl">found.</span></h1><p>We couldn't find that product.</p><a class="btn btn-fire" href="/#shop">Shop the lineup</a></div>`;
+      return;
+    }
+    const d = DETAILS[p.id] || { eyebrow: p.shortName, highlights: [], about: [p.description], how: [], gallery: [] };
+    const pack = packOf(p);
+    const upi = config.paymentMode === "upi";
+    const name = p.name.replace(/^OG\s+/, "");
+    const off = p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+    document.title = `${p.name} | OG`;
+
+    const imgs = [];
+    const addImg = (src, alt) => { if (src && !imgs.some((i) => i.src === src)) imgs.push({ src, alt }); };
+    p.flavors.forEach((f) => addImg(f.main, `${p.name}, ${f.name}`));
+    addImg(p.image, p.name);
+    if (pack) pack.contents.forEach((c) => addImg(c.image, `${c.name} sachet`));
+    else p.flavors.forEach((f) => addImg(f.image, `${f.name} sachet`));
+    d.gallery.forEach((src) => addImg(src, "OG range"));
+
+    const others = products.filter((x) => x.id !== p.id);
+    root.style.setProperty("--accent", p.flavors[0].color || p.accent);
+    root.innerHTML = `
+      <nav class="pdp-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/#shop">Shop</a><span>/</span><b>${esc(name)}</b></nav>
+      <div class="pdp-grid">
+        <div class="pdp-gallery">
+          <div class="pdp-stage">
+            <img id="pdpMain" src="${esc(imgs[0].src)}" alt="${esc(imgs[0].alt)}" />
+            ${!p.inStock ? `<span class="p-badge sold">Out of stock</span>` : ""}
+          </div>
+          ${imgs.length > 1 ? `<div class="pdp-thumbs" role="list">${imgs.map((im, i) => `<button class="pdp-thumb${i === 0 ? " on" : ""}" role="listitem" data-i="${i}" aria-label="Show image ${i + 1}"><img src="${esc(im.src)}" alt="" loading="lazy" /></button>`).join("")}</div>` : ""}
+        </div>
+
+        <div class="pdp-info">
+          <p class="eyebrow">${esc(d.eyebrow)}</p>
+          <h1 class="pdp-title">${esc(name)}</h1>
+          <p class="pdp-sub">${esc(p.subtitle)}</p>
+          <div class="pdp-price"><b>${inr(p.price)}</b>${off ? `<s>MRP ${inr(p.mrp)}</s><span class="off">${off}% off</span>` : ""}</div>
+          <p class="pdp-tax">Inclusive of all taxes${config.shippingFee ? "" : " · Free shipping"}</p>
+          ${d.highlights.length ? `<ul class="pdp-highlights">${d.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+
+          ${pack ? `
+          <div class="pdp-pack">
+            <p class="pdp-label">What's in the box</p>
+            <p class="pdp-pack-line">${esc(contentsText(pack))}</p>
+            <div class="pdp-pack-items">
+              ${pack.contents.map((c) => `<div class="pack-item">${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" />` : ""}<div><b>${esc(c.name)}</b><small>${c.count} sachets</small></div></div>`).join("")}
+            </div>
+            <p class="pdp-pack-note">Both flavours come in every box, ${pack.contents.reduce((a, c) => a + c.count, 0)} sachets in total.</p>
+          </div>` : `
+          <div class="pdp-opt">
+            <p class="pdp-label">Flavour: <b id="pdpFlavorName">${esc(p.flavors[0].name)}</b></p>
+            <div class="p-flavors" role="radiogroup" aria-label="Flavour">
+              ${p.flavors.map((f, i) => `<button class="p-flavor${i === 0 ? " active" : ""}${f.color ? " has-color" : ""}" role="radio" aria-checked="${i === 0}" data-flavor="${esc(f.name)}"${flavorStyle(f)}>${esc(f.name)}</button>`).join("")}
+            </div>
+          </div>`}
+
+          <div class="pdp-buy" id="pdpBuy">
+            <div class="qty"><button aria-label="Decrease quantity" data-q="-1">−</button><span>1</span><button aria-label="Increase quantity" data-q="1">+</button></div>
+            <button class="btn ${p.inStock ? "btn-fire" : "btn-ghost"} pdp-add" id="pdpAdd" ${p.inStock ? "" : "disabled"}>${p.inStock ? "Add to cart" : "Out of stock"}</button>
+          </div>
+          ${p.inStock ? `<button class="btn btn-dark btn-block pdp-now" id="pdpNow">Buy it now</button>` : ""}
+
+          <ul class="pdp-trust">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span><b>2–3 days</b> to TN, KA &amp; KL · 7 days elsewhere*</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>100% prepaid</b> · ${upi ? "pay by any UPI app" : "UPI, cards &amp; netbanking"}</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span><b>Certified</b> · GMP · HACCP · ISO 22000</span></li>
+          </ul>
+
+          <form class="pin-check pdp-pin" id="pdpPinForm" autocomplete="off">
+            <label for="pdpPin">Check delivery to your pincode</label>
+            <div class="pin-row"><input id="pdpPin" inputmode="numeric" maxlength="6" placeholder="e.g. 600001" aria-describedby="pdpPinResult" /><button class="btn btn-ghost" type="submit">Check</button></div>
+            <p class="pin-result" id="pdpPinResult" role="status"></p>
+          </form>
+        </div>
+      </div>
+
+      <section class="faq pdp-faq">
+        <div class="faq-list">
+          <details open><summary>Description<i></i></summary>${d.about.map((t) => `<p>${esc(t)}</p>`).join("")}</details>
+          ${d.how.length ? `<details><summary>How to use<i></i></summary><ol class="pdp-how">${d.how.map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol></details>` : ""}
+          <details><summary>Delivery<i></i></summary><p>We deliver across India. Orders to Tamil Nadu, Karnataka and Kerala reach you in 2–3 days; everywhere else within 7 days. Both are subject to availability. Track any order on the <a href="/track">Track order</a> page.</p></details>
+          <details><summary>Payment &amp; refunds<i></i></summary><p>${upi ? "All orders are prepaid by UPI. Scan our QR with GPay, PhonePe, Paytm or any UPI app at checkout." : "All orders are prepaid online via UPI, debit/credit card or netbanking."} No cash on delivery. See our <a href="/policies">policies</a> for cancellations and refunds.</p></details>
+        </div>
+      </section>
+
+      ${others.length ? `
+      <section class="pdp-more">
+        <p class="eyebrow">Complete your stack</p>
+        <div class="pdp-related">
+          ${others.map((o) => `<a class="pdp-rel" href="${productUrl(o)}" style="--accent:${esc(safeColor(o.flavors[0].color) || safeColor(o.accent) || "#f7931e")}">
+            <span class="pdp-rel-img"><img src="${esc(o.flavors[0].main || o.image)}" alt="" loading="lazy" /></span>
+            <span class="pdp-rel-body"><b>${esc(o.name.replace(/^OG\s+/, ""))}</b><small>${esc(o.subtitle)}</small><span class="pdp-rel-price">${inr(o.price)}</span></span>
+          </a>`).join("")}
+        </div>
+      </section>` : ""}`;
+
+    let flavor = p.flavors[0].name, qty = 1;
+    const main = $("#pdpMain", root);
+    const show = (src, alt) => {
+      if (main.src.endsWith(src)) return;
+      main.classList.add("swapping");
+      setTimeout(() => { main.src = src; main.alt = alt; main.classList.remove("swapping"); }, 180);
+      $$(".pdp-thumb", root).forEach((t) => t.classList.toggle("on", imgs[+t.dataset.i].src === src));
+    };
+    $$(".pdp-thumb", root).forEach((t) => t.addEventListener("click", () => show(imgs[+t.dataset.i].src, imgs[+t.dataset.i].alt)));
+    $$(".pdp-opt .p-flavor", root).forEach((b) => b.addEventListener("click", () => {
+      $$(".pdp-opt .p-flavor", root).forEach((x) => { x.classList.remove("active"); x.setAttribute("aria-checked", "false"); });
+      b.classList.add("active"); b.setAttribute("aria-checked", "true");
+      flavor = b.dataset.flavor;
+      $("#pdpFlavorName").textContent = flavor;
+      const f = flavorOf(p, flavor);
+      root.style.setProperty("--accent", f.color || p.accent);
+      if (f.main) show(f.main, `${p.name}, ${f.name}`);
+    }));
+    $$(".pdp-buy .qty button", root).forEach((b) => b.addEventListener("click", () => {
+      qty = Math.max(1, Math.min(10, qty + Number(b.dataset.q)));
+      $(".pdp-buy .qty span", root).textContent = qty;
+    }));
+    const add = () => addToCart(p.id, flavor, qty);
+    if (p.inStock) {
+      $("#pdpAdd").addEventListener("click", add);
+      $("#pdpNow").addEventListener("click", () => { add(); setTimeout(() => $("#toDetails").click(), 260); });
+    }
+    bindPinCheck($("#pdpPinForm"), $("#pdpPin"), $("#pdpPinResult"));
+
+    // Mobile bar: name, price and a quick add once the main button scrolls away.
+    $("#buybarTitle").textContent = name;
+    $("#buybarPrice").textContent = inr(p.price) + (pack ? ` · ${pack.contents.map((c) => c.count).join(" + ")} sachets` : "");
+    const cta = $("#buybarCta");
+    cta.textContent = p.inStock ? "Add to cart" : "Out of stock";
+    cta.addEventListener("click", (e) => { e.preventDefault(); if (p.inStock) add(); });
+    onScroll();
+  }
 
   // Payment wording follows the live payment mode (elements carry the UPI-only text in data-upi).
   function applyPaymentCopy() {
@@ -766,6 +970,6 @@
   // ---------- Boot ----------
   renderCart();
   Promise.all([api("/api/config"), api("/api/products")])
-    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); renderProducts(); renderCart(); })
-    .catch(() => { $("#products").innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--muted)">Couldn't load products. Please refresh the page.</p>`; });
+    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); renderProducts(); renderCart(); if (isPdp) renderPdp(pdpMatch[1]); })
+    .catch(() => { if (isPdp) $("#pdp").innerHTML = `<p class="pdp-missing">Couldn't load this product. Please refresh the page.</p>`; $("#products").innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--muted)">Couldn't load products. Please refresh the page.</p>`; });
 })();
