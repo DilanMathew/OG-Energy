@@ -30,16 +30,16 @@
 
   <!-- NAV -->
   <header class="nav" id="nav">
-    <a href="#top" class="brand" aria-label="OG home">
+    <a href="/" class="brand" aria-label="OG home">
       <img src="/img/logo-dark.png" alt="OG" width="712" height="297" />
     </a>
     <nav class="nav-links" id="navLinks">
-      <a href="#shop">Shop</a>
-      <a href="#journey">28 Days</a>
-      <a href="#inside">Inside</a>
-      <a href="#creatine">Creatine</a>
-      <a href="#delivery">Delivery</a>
-      <a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="https://www.instagram.com/og__energy/" target="_blank" rel="noopener">Instagram</a>
+      <a href="/#shop">Shop</a>
+      <a href="/#journey">28 Days</a>
+      <a href="/#inside">Inside</a>
+      <a href="/#creatine">Creatine</a>
+      <a href="/#delivery">Delivery</a>
+      <a href="/#faq">FAQ</a><a href="/#contact">Contact</a><a href="https://www.instagram.com/og__energy/" target="_blank" rel="noopener">Instagram</a>
       <a href="/track" class="only-mobile">Track order</a>
     </nav>
     <div class="nav-actions">
@@ -48,7 +48,7 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
         <span class="cart-count" id="cartCount">0</span>
       </button>
-      <a href="#shop" class="btn btn-sm btn-fire magnetic">Shop now</a>
+      <a href="/#shop" class="btn btn-sm btn-fire magnetic">Shop now</a>
       <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
     </div>
   </header>
@@ -353,6 +353,9 @@
 
   </main>
 
+  <!-- PRODUCT PAGE (filled by app.js on /products/<id>) -->
+  <main class="pdp" id="pdp" hidden></main>
+
   <footer class="footer">
     <img class="footer-big" src="/img/logo-dark.png" alt="" aria-hidden="true" width="712" height="297" loading="lazy" />
     <div class="certs" aria-label="Certifications">
@@ -372,7 +375,7 @@
     <div class="footer-row">
       <p class="footer-tag">Only Gods, for the people who have endless desire and are not satisfied with the ordinary.</p>
       <nav>
-        <a href="#shop">Shop</a><a href="/track">Track order</a><a href="#delivery">Delivery</a><a href="/policies">Policies</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="https://www.instagram.com/og__energy/" target="_blank" rel="noopener">Instagram</a>
+        <a href="/#shop">Shop</a><a href="/track">Track order</a><a href="/#delivery">Delivery</a><a href="/policies">Policies</a><a href="/#faq">FAQ</a><a href="/#contact">Contact</a><a href="https://www.instagram.com/og__energy/" target="_blank" rel="noopener">Instagram</a>
       </nav>
       <p class="legal">© <span id="year"></span> OG. All rights reserved.</p>
     </div>
@@ -387,8 +390,8 @@
 
   <!-- MOBILE BUY BAR -->
   <div class="buybar" id="buybar">
-    <div><b>OG · 28 Sachets</b><small id="buybarPrice">24g protein per sachet</small></div>
-    <a href="#shop" class="btn btn-fire btn-sm">Shop now</a>
+    <div><b id="buybarTitle">OG · 28 Sachets</b><small id="buybarPrice">24g protein per sachet</small></div>
+    <a href="/#shop" class="btn btn-fire btn-sm" id="buybarCta">Shop now</a>
   </div>
 
   <!-- CART / CHECKOUT DRAWER -->
