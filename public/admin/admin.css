@@ -311,3 +311,6 @@ table.orders { width: 100%; border-collapse: collapse; }
   .tabs button { padding: 6px 4px; }
 }
 @media (max-width: 420px) { .queue { grid-template-columns: 1fr 1fr; } .q { padding: 12px; gap: 10px; } .q .ico { display: none; } }
+
+.sale-state { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; background: #eee; color: #555; vertical-align: middle; }
+.sale-state.on { background: #e5f4ea; color: #1e7d43; }

@@ -109,6 +109,20 @@
       <a href="#shop" class="scroll-cue" aria-label="Scroll down"><span></span></a>
     </section>
 
+    <!-- WINTER SALE (shown while the sale is switched on in admin) -->
+    <section class="sale" id="sale" hidden>
+      <div class="sale-head">
+        <p class="eyebrow reveal">The Grand Winter Sale</p>
+        <h2 class="section-title reveal">Too good<br /><span class="hl">to refuse.</span></h2>
+        <div class="sale-intro reveal">
+          <p class="sale-lede">Pairs and combos at prices we won't hold for long. Add any pair or combo to your cart and the winter price is applied automatically.</p>
+        </div>
+        <div class="sale-max reveal"><small>Save up to</small><b id="saleMax"></b><small>off MRP</small></div>
+      </div>
+      <div class="sale-grid" id="saleGrid"></div>
+      <p class="sale-foot reveal">While stocks last · 100% prepaid · Delivered across India</p>
+    </section>
+
     <!-- MARQUEE -->
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
@@ -409,6 +423,7 @@
       <div class="cart-items" id="cartItems"></div>
       <div class="cart-foot">
         <div class="cart-line"><span>Subtotal</span><b id="cartSubtotal"></b></div>
+        <div class="cart-line sale-line" id="cartSaleRow" hidden><span id="cartSaleLabel">Winter Sale</span><b id="cartSale"></b></div>
         <div class="cart-line"><span>Shipping</span><b id="cartShipping"></b></div>
         <div class="cart-total"><span>Total</span><b id="cartTotal"></b></div>
         <button class="btn btn-fire btn-block" id="toDetails">Continue to delivery details</button>
@@ -458,6 +473,8 @@
 
   <script src="/testimonials.js?v=__V__" defer></script>
   <script src="/upi.js?v=__V__" defer></script>
+  <script src="/deals.js?v=__V__" defer></script>
+  <script src="/winter.js?v=__V__" defer></script>
   <script src="/app.js?v=__V__" defer></script>
 </body>
 </html>

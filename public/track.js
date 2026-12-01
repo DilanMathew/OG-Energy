@@ -33,6 +33,7 @@
         <div class="order-box" style="margin-top:22px">
           <div><span>Order</span><b class="order-id">${esc(o.id)}</b></div>
           ${o.items.map((i) => `<div><span>${i.qty} × ${esc(i.name)} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
+          ${o.discount ? `<div><span>Winter Sale</span><b style="color:var(--ok)">−${inr(o.discount)}</b></div>` : ""}
           <div><span>Total</span><b>${inr(o.total)}</b></div>
         </div>${body}`;
       const payNow = $("#payNow");
