@@ -254,19 +254,45 @@
     }, { passive: true });
   }
 
-  // ---------- Testimonials (scrolling strip) ----------
-  {
-    const list = (Array.isArray(window.OG_TESTIMONIALS) ? window.OG_TESTIMONIALS : []).filter((t) => t && t.name && t.text);
-    if (list.length) {
-      const star = '<svg viewBox="0 0 24 24"><path d="m12 2 3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.1 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></svg>';
-      const card = (t, hidden) => {
-        const r = Math.max(1, Math.min(5, Math.round(Number(t.rating) || 5)));
-        return `<figure class="review"${hidden ? ' aria-hidden="true"' : ""}>
-          <div class="review-stars" aria-label="${r} out of 5 stars">${star.repeat(r)}</div>
+  // ---------- Reviews ----------
+  // Every rating shown on the site is worked out from the customer reviews in testimonials.js.
+  const REVIEWS = (Array.isArray(window.OG_TESTIMONIALS) ? window.OG_TESTIMONIALS : []).filter((t) => t && t.name && t.text);
+  const reviewStars = (t) => Math.max(1, Math.min(5, Math.round(Number(t.rating) || 5)));
+  const STAR = '<svg viewBox="0 0 24 24"><path d="m12 2 3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.1 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></svg>';
+  const reviewCard = (t, hidden) => {
+    const r = reviewStars(t);
+    return `<figure class="review"${hidden ? ' aria-hidden="true"' : ""}>
+          <div class="review-stars" aria-label="${r} out of 5 stars">${STAR.repeat(r)}</div>
           <blockquote>${esc(t.text)}</blockquote>
           <figcaption><span class="review-av">${esc(t.name.trim()[0].toUpperCase())}</span><span><b>${esc(t.name)}</b><small>${esc([t.city, t.product].filter(Boolean).join(" · "))}</small></span></figcaption>
         </figure>`;
-      };
+  };
+  // Reviews name the product as "OG Whey …", "OG Yeast Protein …", "OG Creatine …".
+  const reviewsFor = (p) => { const word = (p.shortName || "").split(" ")[0]; const re = new RegExp("^OG\\s+" + word + "\\b", "i"); return word ? REVIEWS.filter((t) => re.test(t.product || "")) : []; };
+  const ratingOf = (list) => (list.length ? { avg: Math.round((list.reduce((a, t) => a + reviewStars(t), 0) / list.length) * 10) / 10, count: list.length } : null);
+  const starBar = (avg) => `<span class="stars" style="--pct:${(avg / 5) * 100}%" aria-hidden="true">★★★★★</span>`;
+  const ratingLine = (r, href) => (r ? `<a class="rating-line" href="${href}" aria-label="Rated ${r.avg} out of 5 from ${r.count} reviews">${starBar(r.avg)}<b>${r.avg.toFixed(1)}</b><span>${r.count} review${r.count === 1 ? "" : "s"}</span></a>` : "");
+  function reviewsSection(list, title) {
+    const r = ratingOf(list);
+    if (!r) return "";
+    return `<section class="pdp-reviews" id="pdpReviews">
+        <div class="pdp-rev-head">
+          <div><p class="eyebrow">Customer reviews</p><h2 class="pdp-rev-title">${esc(title)}</h2></div>
+          <div class="pdp-rev-score"><b>${r.avg.toFixed(1)}</b><span>${starBar(r.avg)}<small>Based on ${r.count} review${r.count === 1 ? "" : "s"}</small></span></div>
+        </div>
+        <div class="pdp-rev-grid">${list.map((t, i) => reviewCard(t).replace('<figure class="review"', `<figure class="review${i >= 6 ? " rev-more" : ""}"`)).join("")}</div>
+        ${list.length > 6 ? `<button class="btn btn-ghost pdp-rev-all" type="button">Show all ${list.length} reviews</button>` : ""}
+      </section>`;
+  }
+  const bindReviews = (root) => { const b = $(".pdp-rev-all", root); if (b) b.addEventListener("click", () => { $(".pdp-reviews", root).classList.add("all"); b.remove(); }); };
+
+  // ---------- Testimonials (scrolling strip) ----------
+  {
+    const list = REVIEWS;
+    if (list.length) {
+      const card = reviewCard;
+      const all = ratingOf(list);
+      $("#reviews .section-head").insertAdjacentHTML("beforeend", `<p class="rev-summary reveal">${starBar(all.avg)}<b>${all.avg.toFixed(1)}</b> average from ${all.count} customer reviews</p>`);
       const track = $("#reviewsTrack");
       // Two copies side by side; the CSS animation slides by exactly one copy for a seamless loop.
       track.innerHTML = list.map((t) => card(t)).join("") + list.map((t) => card(t, true)).join("");
@@ -375,6 +401,7 @@
         </a>
         <div class="p-body">
           <h3><a href="${productUrl(p)}">${esc(p.name.replace(/^OG\s+/, ""))}</a></h3>
+          ${ratingLine(ratingOf(reviewsFor(p)), productUrl(p) + "#pdpReviews")}
           <p class="p-sub">${esc(p.subtitle)}</p>
           <p class="p-desc">${esc(p.description)}</p>
           ${packOf(p)
@@ -1006,6 +1033,7 @@
     items.forEach(({ p }) => { const pack = packOf(p); (pack ? pack.contents : p.flavors).forEach((c) => addImg(c.image, `${c.name} sachet`)); });
 
     const others = config.sale.deals.filter((x) => x.id !== d.id && dealReady(x));
+    const dealReviews = items.flatMap(({ p }) => reviewsFor(p));
     root.innerHTML = `
       <nav class="pdp-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/#sale">Winter Sale</a><span>/</span><b>${esc(title)}</b></nav>
       <div class="pdp-grid">
@@ -1020,6 +1048,7 @@
         <div class="pdp-info">
           <p class="eyebrow">Winter Sale · ${d.kind === "combo" ? "Combo" : "Buy " + d.parts[ids[0]]}</p>
           <h1 class="pdp-title">${esc(title)}</h1>
+          ${ratingLine(ratingOf(dealReviews), "#pdpReviews")}
           <p class="pdp-sub">${items.map(({ p, qty }) => esc(unitText(p, qty))).join(" + ")}</p>
           <div class="pdp-price"><b>${inr(d.price)}</b><s>MRP ${inr(n.mrp)}</s></div>
           <p class="pdp-tax">Inclusive of all taxes${config.shippingFee ? "" : " · Free shipping"} · <b class="deal-page-save">You save ${inr(n.save)} on MRP</b></p>
@@ -1058,6 +1087,8 @@
         </div>
       </section>
 
+      ${reviewsSection(dealReviews, "What people say")}
+
       ${others.length ? `
       <section class="pdp-more">
         <p class="eyebrow">More Winter Sale deals</p>
@@ -1089,6 +1120,7 @@
       $("#pdpNow").addEventListener("click", () => { add(); setTimeout(() => $("#toDetails").click(), 260); });
     }
     bindPinCheck($("#pdpPinForm"), $("#pdpPin"), $("#pdpPinResult"));
+    bindReviews(root);
 
     $("#buybarTitle").textContent = title;
     $("#buybarPrice").textContent = `${inr(d.price)} · save ${inr(n.save)}`;
@@ -1178,6 +1210,7 @@
         <div class="pdp-info">
           <p class="eyebrow">${esc(d.eyebrow)}</p>
           <h1 class="pdp-title">${esc(name)}</h1>
+          ${ratingLine(ratingOf(reviewsFor(p)), "#pdpReviews")}
           <p class="pdp-sub">${esc(p.subtitle)}</p>
           <div class="pdp-price"><b>${inr(p.price)}</b>${off ? `<s>MRP ${inr(p.mrp)}</s>` : ""}</div>
           <p class="pdp-tax">Inclusive of all taxes${config.shippingFee ? "" : " · Free shipping"}</p>
@@ -1217,6 +1250,8 @@
           ${pageShipping(upi)}
         </div>
       </section>
+
+      ${reviewsSection(reviewsFor(p), `What people say about ${name}`)}
 
       ${others.length ? `
       <section class="pdp-more">
@@ -1261,6 +1296,7 @@
       $("#pdpNow").addEventListener("click", () => { add(); setTimeout(() => $("#toDetails").click(), 260); });
     }
     bindPinCheck($("#pdpPinForm"), $("#pdpPin"), $("#pdpPinResult"));
+    bindReviews(root);
 
     // Mobile bar: name, price and a quick add once the main button scrolls away.
     $("#buybarTitle").textContent = name;
