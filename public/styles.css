@@ -718,10 +718,11 @@ body.is-pdp .scroll-cue { display: none; }
 .pdp-stage img { width: auto; max-width: 78%; max-height: 82%; object-fit: contain; filter: drop-shadow(0 26px 26px rgba(40, 20, 0, 0.26)); transition: opacity 0.18s ease, transform 0.4s var(--ease); }
 .pdp-stage img.swapping { opacity: 0; transform: scale(0.95); }
 .pdp-thumbs { display: flex; gap: 10px; margin-top: 16px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
-.pdp-thumb { flex: 0 0 76px; height: 76px; display: grid; place-items: center; border-radius: 14px; border: 1.5px solid var(--line-2); background: var(--bg-2); padding: 6px; transition: border-color 0.2s; }
-.pdp-thumb img { max-height: 100%; width: auto; object-fit: contain; }
+.pdp-thumb { flex: 0 0 76px; width: 76px; height: 76px; display: block; overflow: hidden; border-radius: 14px; border: 1.5px solid var(--line-2); background: #fff; padding: 7px; transition: border-color 0.2s, box-shadow 0.2s; }
+/* Tall sachets and square photos both sit fully inside the box. */
+.pdp-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pdp-thumb:hover { border-color: #111; }
-.pdp-thumb.on { border: 2px solid #111; background: color-mix(in srgb, var(--accent) 22%, #fff); }
+.pdp-thumb.on { border-color: #111; box-shadow: inset 0 0 0 1px #111; background: color-mix(in srgb, var(--accent) 22%, #fff); }
 
 .pdp-info .eyebrow { margin-bottom: 12px; }
 .pdp-title { margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(40px, 5.2vw, 72px); line-height: 0.96; }
@@ -790,7 +791,7 @@ body.is-pdp .scroll-cue { display: none; }
 }
 @media (max-width: 420px) {
   .pdp-highlights, .pdp-pack-items { grid-template-columns: 1fr; }
-  .pdp-thumb { flex-basis: 64px; height: 64px; }
+  .pdp-thumb { flex-basis: 64px; width: 64px; height: 64px; padding: 6px; }
 }
 
 /* ============ Winter Sale ============ */
@@ -831,6 +832,9 @@ body.winter { --snow-floor: var(--w-cream); }
 .winter .hero .eyebrow { color: var(--w-red); }
 .winter .hero .eyebrow::before { background: var(--w-red); }
 .winter .hero-proof li::before { background: var(--w-red); }
+/* Frosted chips keep the hero details readable over the treeline. */
+.winter .hero-proof { position: relative; z-index: 2; gap: 8px 10px; }
+.winter .hero-proof li { padding: 6px 13px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(17, 17, 17, 0.1); box-shadow: 0 4px 14px -6px rgba(30, 70, 110, 0.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: var(--text-2); }
 .winter .hero-bg-word { display: none; }
 .winter .halo { background: radial-gradient(circle at 42% 38%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 236, 205, 0.6) 52%, rgba(255, 236, 205, 0) 72%); }
 .winter .halo-alt { background: radial-gradient(circle at 42% 38%, rgba(255, 255, 255, 0.95) 0%, rgba(214, 240, 180, 0.6) 52%, rgba(214, 240, 180, 0) 72%); }
@@ -1028,3 +1032,27 @@ body.cart-open .santa, body.modal-open .santa, body.menu-open .santa { display: 
   .santa-svg, .santa .s-arm, .santa .s-eyes { animation: none; }
   .santa-btn, .santa-bubble { transition: none; }
 }
+
+/* ============ Ratings & product-page reviews ============ */
+.stars { --pct: 100%; display: inline-block; font-size: 15px; line-height: 1; letter-spacing: 2px; color: transparent; background: linear-gradient(90deg, #f5a623 var(--pct), #d9d2c5 var(--pct)); -webkit-background-clip: text; background-clip: text; }
+.rating-line { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+.rating-line b { color: #111; font-size: 14px; }
+.rating-line:hover span { text-decoration: underline; }
+.p-body .rating-line { margin: 6px 0 0; }
+.pdp-info .rating-line { display: flex; width: max-content; margin: 12px 0 0; }
+.pdp-info .rating-line .stars { font-size: 17px; }
+.rev-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; font-size: 15px; color: var(--text-2); }
+.rev-summary .stars { font-size: 20px; }
+.rev-summary b { color: #111; font-size: 18px; }
+.pdp-reviews { padding: clamp(56px, 7vw, 96px) 0 0; }
+.pdp-rev-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+.pdp-rev-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(32px, 4vw, 52px); line-height: 1; text-transform: uppercase; }
+.pdp-rev-score { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border: 2px solid #111; border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 #111; }
+.pdp-rev-score > b { font-family: var(--display); font-weight: 400; font-size: 46px; line-height: 1; }
+.pdp-rev-score span { display: flex; flex-direction: column; gap: 4px; }
+.pdp-rev-score .stars { font-size: 20px; }
+.pdp-rev-score small { color: var(--muted); font-size: 13px; }
+.pdp-rev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.pdp-rev-grid .review { width: auto; background: #fff; }
+.pdp-reviews:not(.all) .rev-more { display: none; }
+.pdp-rev-all { margin-top: 22px; }
