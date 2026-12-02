@@ -62,7 +62,7 @@ const TYPES = {
 // Version tag for CSS/JS URLs, derived from their contents at startup.
 const ASSET_VERSION = (() => {
   const h = crypto.createHash("sha1");
-  for (const f of ["styles.css", "app.js", "upi.js", "track.js", "admin/admin.css", "admin/admin.js"]) {
+  for (const f of ["styles.css", "app.js", "upi.js", "track.js", "deals.js", "winter.js", "santa.js", "testimonials.js", "admin/admin.css", "admin/admin.js"]) {
     try { h.update(fs.readFileSync(path.join(ROOT, f))); } catch {}
   }
   return h.digest("hex").slice(0, 10);
@@ -102,11 +102,12 @@ const fail = (res, status, error) => json(res, status, { error });
 
 function readBody(req, limit = 64 * 1024) {
   return new Promise((resolve, reject) => {
-    let size = 0;
+    let size = 0, tooBig = false;
     const chunks = [];
     req.on("data", (c) => {
+      if (tooBig) return; // keep draining so a proper 413 reply can be sent (requestTimeout caps slow senders)
       size += c.length;
-      if (size > limit) { reject(Object.assign(new Error("Payload too large"), { status: 413 })); req.destroy(); return; }
+      if (size > limit) { tooBig = true; chunks.length = 0; reject(Object.assign(new Error("Payload too large"), { status: 413 })); return; }
       chunks.push(c);
     });
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
@@ -274,6 +275,8 @@ async function priceCart(rawItems) {
     merged.set(key, { productId: product.id, name: product.name, flavor: flavor.name, price: product.price, qty: (prev ? prev.qty : 0) + qty, product });
   }
   const items = [...merged.values()];
+  // The same item sent on several lines is merged above, so the limit is checked again on the totals.
+  if (items.some((it) => it.qty > 10)) throw Object.assign(new Error("You can order up to 10 of each item"), { status: 400 });
   const perProduct = {};
   for (const it of items) perProduct[it.productId] = (perProduct[it.productId] || 0) + it.qty;
   for (const it of items) {
@@ -655,6 +658,9 @@ function serveStatic(req, res, url) {
     if (err || !stat.isFile()) {
       if (path.extname(urlPath)) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found"); }
       target = path.join(ROOT, "index.html");
+      // Product and deal pages are drawn by the homepage script; any other unknown address still shows the
+      // homepage but answers 404, so search engines don't index made-up URLs as real pages.
+      if (!/^\/(products|sale)\/[a-z0-9-]{2,40}\/?$/.test(urlPath)) status = 404;
     }
     const ext = path.extname(target).toLowerCase();
     fs.readFile(target, (readErr, data) => {
