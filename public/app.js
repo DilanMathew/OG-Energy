@@ -1140,7 +1140,8 @@
   const DETAILS = {
     "og-whey": {
       eyebrow: "Whey protein",
-      highlights: ["24g protein per sachet", "28 sachets × 34g", "Imported from Europe", "With papain"],
+      // "Made from cow's milk" belongs to whey only (yeast protein is dairy-free).
+      highlights: ["24g protein per sachet", "28 sachets × 34g", "Imported from Europe", "With papain", "Made from cow's milk"],
       about: [
         "OG Whey Protein Concentrate is European-imported whey in single-serve 34g sachets. Every sachet carries 24g of protein, pre-measured so every serve is the same.",
         "Each box holds 28 sachets: 14 Swiss Choco and 14 Vanilla. Switch flavours whenever you like. One sachet a day is one box a month.",
