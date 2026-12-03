@@ -656,9 +656,10 @@ async function handleApi(req, res, url) {
       await db.setReminder(mm[1], b.action, b.action === "sent" ? String(b.message || "").slice(0, 2000) : null);
       return json(res, 200, { ok: true });
     }
+    // Sample orders are switched off on the live store: they may only be removed, never loaded.
     if (p === "/api/admin/demo-orders") {
-      if (m === "POST") await db.insertDemoOrders(buildDemoOrders(await db.listProducts({ includeInactive: true })));
-      else if (m === "DELETE") await db.clearDemoOrders();
+      if (m === "POST") return fail(res, 410, "Sample orders are switched off on the live store");
+      if (m === "DELETE") await db.clearDemoOrders();
       return json(res, 200, { count: await db.countDemoOrders() });
     }
     if (p === "/api/admin/settings") {
