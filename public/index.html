@@ -421,8 +421,11 @@
     <div class="cart-step" id="stepCart">
       <div class="cart-items" id="cartItems"></div>
       <div class="cart-foot">
+        <!-- Influencer coupon (only while the Winter Sale is off) -->
+        <div class="coupon" id="couponBox" hidden></div>
         <div class="cart-line"><span>Subtotal (MRP)</span><b id="cartSubtotal"></b></div>
         <div class="cart-line sale-line" id="cartSaleRow" hidden><span id="cartSaleLabel">Winter Sale</span><b id="cartSale"></b></div>
+        <div class="cart-line sale-line" id="cartCouponRow" hidden><span id="cartCouponLabel">Coupon</span><b id="cartCoupon"></b></div>
         <div class="cart-line"><span>Shipping</span><b id="cartShipping"></b></div>
         <div class="cart-total"><span>Total</span><b id="cartTotal"></b></div>
         <button class="btn btn-fire btn-block" id="toDetails">Continue to delivery details</button>

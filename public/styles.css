@@ -457,6 +457,18 @@ body.cart-open .cart-overlay { opacity: 1; visibility: visible; }
 .cart-foot { padding: 16px 24px calc(20px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--line); background: #fff; }
 .cart-line { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
 .cart-line b { color: #111; font-weight: 700; }
+/* Influencer coupon box in the cart */
+.coupon { margin: 0 0 14px; }
+.coupon-form { display: flex; gap: 8px; }
+.coupon-form input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 999px; border: 1.5px solid var(--line-2); background: #fff; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.coupon-form input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.coupon-form input:focus { outline: none; border-color: #111; }
+.coupon-form .btn { box-shadow: none; }
+.coupon-msg { min-height: 0; margin: 6px 4px 0; font-size: 13px; font-weight: 600; color: var(--danger); }
+.coupon-msg:empty { display: none; }
+.coupon-on { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 1.5px dashed var(--ok); background: #effaf2; font-size: 14px; color: var(--ok); }
+.coupon-on b { color: #111; letter-spacing: 0.04em; }
+.coupon-remove { font-size: 13px; font-weight: 700; color: var(--text-2); text-decoration: underline; }
 .cart-total { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 16px; font-size: 15px; font-weight: 600; }
 .cart-total b { font-family: var(--display); font-weight: 400; font-size: 34px; }
 .cart-foot .btn-fire { box-shadow: 3px 3px 0 #111; }
