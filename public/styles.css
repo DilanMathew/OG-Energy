@@ -1033,6 +1033,10 @@ a.deal-visual:hover { transform: translateY(-3px); }
 body.cart-open .santa, body.modal-open .santa, body.menu-open .santa { display: none; }
 @media (max-width: 900px) {
   .santa { bottom: calc(92px + env(safe-area-inset-bottom)); right: 14px; }
+  /* Homepage during the sale: no floating "Winter Sale" bar on phones (the sale section is right there),
+     so Santa drops back to the corner. Product and deal pages keep their Add to cart bar. */
+  .winter .buybar { display: none; }
+  .winter .santa { bottom: calc(16px + env(safe-area-inset-bottom)); }
   .santa-btn { width: 66px; height: 66px; }
   .santa-svg { width: 82px; }
   .santa-bubble { font-size: 13px; max-width: 210px; }
