@@ -452,6 +452,7 @@ body.cart-open .cart-overlay { opacity: 1; visibility: visible; }
 .ci .qty { margin-top: 8px; }
 .ci .qty button { width: 28px; height: 28px; font-size: 15px; }
 .ci-price { font-weight: 800; text-align: right; }
+.ci-mrp { display: block; margin-top: -2px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
 .ci-remove { display: block; margin: 8px 0 0 auto; font-size: 12px; font-weight: 500; color: var(--muted); text-decoration: underline; }
 .cart-foot { padding: 16px 24px calc(20px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--line); background: #fff; }
 .cart-line { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 6px; }

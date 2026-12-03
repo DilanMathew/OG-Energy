@@ -272,7 +272,9 @@ async function priceCart(rawItems) {
     if (!(qty >= 1 && qty <= 10)) throw Object.assign(new Error("Quantity must be between 1 and 10"), { status: 400 });
     const key = product.id + "|" + flavor.name;
     const prev = merged.get(key);
-    merged.set(key, { productId: product.id, name: product.name, flavor: flavor.name, price: product.price, qty: (prev ? prev.qty : 0) + qty, product });
+    // mrp is kept on the order so confirmations and the track page can show savings against MRP.
+    const mrp = product.mrp && product.mrp > product.price ? product.mrp : product.price;
+    merged.set(key, { productId: product.id, name: product.name, flavor: flavor.name, price: product.price, mrp, qty: (prev ? prev.qty : 0) + qty, product });
   }
   const items = [...merged.values()];
   // The same item sent on several lines is merged above, so the limit is checked again on the totals.

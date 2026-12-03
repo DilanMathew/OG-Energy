@@ -522,8 +522,21 @@
       discount = Math.min(r.discount, subtotal); deals = r.applied;
     }
     const shipping = lines.length ? config.shippingFee : 0;
-    return { lines, subtotal, discount, deals, shipping, total: subtotal - discount + shipping };
+    // Prices are shown at MRP; the saving line is everything below MRP (everyday price + any sale deal).
+    const mrpTotal = lines.reduce((a, l) => a + mrpOf(l.product) * l.qty, 0);
+    const savings = mrpTotal - (subtotal - discount);
+    return { lines, subtotal, discount, deals, shipping, mrpTotal, savings, total: subtotal - discount + shipping };
   }
+  const mrpOf = (p) => (p.mrp && p.mrp > p.price ? p.mrp : p.price);
+  // A placed order's items at MRP plus one saving line (orders placed before MRPs were recorded fall back to price).
+  function orderLines(order) {
+    const mrpTotal = order.items.reduce((a, i) => a + (i.mrp || i.price) * i.qty, 0);
+    const savings = mrpTotal - (order.subtotal - (order.discount || 0));
+    return order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr((i.mrp || i.price) * i.qty)}</b></div>`).join("") +
+      (savings > 0 ? `<div class="sum-sale"><span>${order.discount ? "Winter Sale" : "Discount on MRP"}</span><b>−${inr(savings)}</b></div>` : "");
+  }
+  // Label for the saving line: the sale's name while it runs, otherwise a plain discount on MRP.
+  const savingsLabel = (deals) => (saleOn() ? "Winter Sale" + (deals && deals.length ? " · " + dealsLabel(deals) : "") : "Discount on MRP");
   const dealsLabel = (deals) => deals.map((d) => d.name + (d.times > 1 ? " ×" + d.times : "")).join(" · ");
 
   function renderCart() {
@@ -537,13 +550,13 @@
       });
       cart = merged.filter((l) => { const p = productById(l.productId); return p && p.flavors.some((f) => f.name === l.flavor); });
     }
-    const { lines, subtotal, discount, deals, shipping, total } = cartTotals();
+    const { lines, deals, shipping, mrpTotal, savings, total } = cartTotals();
     const count = cart.reduce((a, l) => a + l.qty, 0);
-    $("#cartSaleRow").hidden = !discount;
-    if (discount) { $("#cartSaleLabel").textContent = "Winter Sale · " + dealsLabel(deals); $("#cartSale").textContent = "−" + inr(discount); }
+    $("#cartSaleRow").hidden = !savings;
+    if (savings) { $("#cartSaleLabel").textContent = savingsLabel(deals); $("#cartSale").textContent = "−" + inr(savings); }
     cartCount.textContent = count;
     cartCount.classList.toggle("show", count > 0);
-    $("#cartSubtotal").textContent = inr(subtotal);
+    $("#cartSubtotal").textContent = inr(mrpTotal);
     $("#cartShipping").textContent = shipping ? inr(shipping) : "Free";
     $("#cartTotal").textContent = inr(total);
     $("#toDetails").disabled = !lines.length;
@@ -562,7 +575,7 @@
         <div class="ci-thumb" style="--accent:${esc((f && f.color) || p.accent)}"><img src="${esc((f && f.main) || p.image)}" alt="" /></div>
         <div><h4>${esc(p.name)}</h4><small>${esc(f && f.contents ? contentsText(f) : f ? f.name : l.flavor)}${p.inStock ? "" : " · <b style='color:var(--danger)'>Out of stock</b>"}</small>
           <div class="qty"><button aria-label="Decrease">−</button><span>${l.qty}</span><button aria-label="Increase">+</button></div></div>
-        <div class="ci-price">${inr(p.price * l.qty)}<button class="ci-remove">Remove</button></div>`;
+        <div class="ci-price">${inr(mrpOf(p) * l.qty)}<small class="ci-mrp">MRP</small><button class="ci-remove">Remove</button></div>`;
       const [dec, inc] = $$(".qty button", row);
       const change = (d) => { l.qty += d; const ref = cart.find((c) => c.productId === l.productId && c.flavor === l.flavor); if (ref) ref.qty = Math.min(10, l.qty); cart = cart.filter((c) => c.qty > 0); pending = null; saveCart(); renderCart(); };
       dec.addEventListener("click", () => change(-1));
@@ -627,10 +640,11 @@
     small.classList.toggle("hint", !!hint);
   }
   function renderSummary() {
-    const { lines, subtotal, discount, deals, shipping, total } = cartTotals();
+    const { lines, deals, shipping, mrpTotal, savings, total } = cartTotals();
     $("#summary").innerHTML =
-      lines.map((l) => `<div><span>${l.qty} × ${esc(l.product.name.replace(/^OG\s+/, ""))} (${esc(l.flavor)})</span><b>${inr(l.product.price * l.qty)}</b></div>`).join("") +
-      (discount ? `<div class="sum-sale"><span>Winter Sale · ${esc(dealsLabel(deals))}</span><b>−${inr(discount)}</b></div>` : "") +
+      lines.map((l) => `<div><span>${l.qty} × ${esc(l.product.name.replace(/^OG\s+/, ""))} (${esc(l.flavor)})</span><b>${inr(mrpOf(l.product) * l.qty)}</b></div>`).join("") +
+      `<div><span>Subtotal (MRP)</span><b>${inr(mrpTotal)}</b></div>` +
+      (savings ? `<div class="sum-sale"><span>${esc(savingsLabel(deals))}</span><b>−${inr(savings)}</b></div>` : "") +
       `<div><span>Shipping</span><b>${shipping ? inr(shipping) : "Free"}</b></div><div class="tot"><span>Total to pay</span><b>${inr(total)}</b></div>`;
     const upi = config.paymentMode === "upi";
     $("#payBtn").textContent = pending
@@ -773,8 +787,7 @@
       <p>Thanks! We're verifying your UPI payment of <b>${inr(order.total)}</b>. Once it's confirmed (usually within a few hours), your order ships to ${esc(order.city)}, ${esc(order.state)} ${esc(etaText(order.eta))}*.</p>
       <div class="order-box">
         <div><span>Order ID</span><b class="order-id">${esc(order.id)}</b></div>
-        ${order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
-        ${order.discount ? `<div class="sum-sale"><span>Winter Sale</span><b>−${inr(order.discount)}</b></div>` : ""}
+        ${orderLines(order)}
         <div><span>Amount</span><b>${inr(order.total)}</b></div>
         ${order.paymentRef ? `<div><span>UPI reference</span><b>${esc(order.paymentRef)}</b></div>` : ""}
         <div><span>Status</span><b>Verifying payment</b></div>
@@ -793,8 +806,7 @@
       <p>Payment received. Your order is confirmed and will reach ${esc(order.city)}, ${esc(order.state)} ${esc(etaText(order.eta))}*.</p>
       <div class="order-box">
         <div><span>Order ID</span><b class="order-id">${esc(order.id)}</b></div>
-        ${order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
-        ${order.discount ? `<div class="sum-sale"><span>Winter Sale</span><b>−${inr(order.discount)}</b></div>` : ""}
+        ${orderLines(order)}
         <div><span>Paid</span><b>${inr(order.total)}</b></div>
       </div>
       <p style="font-size:13px">Save your order ID. Track it any time with your mobile number.</p>
