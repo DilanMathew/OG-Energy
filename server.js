@@ -259,7 +259,23 @@ function validateCustomer(c = {}) {
 
 const saleOn = async () => (await db.getSetting("winter_sale", "0")) === "1";
 
-async function priceCart(rawItems) {
+const normCode = (v) => String(v == null ? "" : v).toUpperCase().replace(/[\s-]/g, "").slice(0, 24);
+const isCode = (v) => /^[A-Z0-9]{3,20}$/.test(v);
+const couponError = (msg) => Object.assign(new Error(msg), { status: 400, fields: { coupon: msg } });
+
+/** A coupon a customer typed, checked for use now (not during the Winter Sale). Returns the coupon or throws. */
+async function usableCoupon(rawCode, phone) {
+  const code = normCode(rawCode);
+  if (!isCode(code)) throw couponError("Enter a valid coupon code");
+  if (await saleOn()) throw couponError("Coupons can't be used during the Winter Sale; sale prices already apply");
+  const c = await db.getCoupon(code);
+  if (!c) throw couponError("That coupon code doesn't exist");
+  const err = await db.couponLimitError(c, phone);
+  if (err) throw couponError(err);
+  return c;
+}
+
+async function priceCart(rawItems, couponCode, phone) {
   if (!Array.isArray(rawItems) || !rawItems.length) throw Object.assign(new Error("Your cart is empty"), { status: 400 });
   if (rawItems.length > 20) throw Object.assign(new Error("Too many items"), { status: 400 });
   const merged = new Map();
@@ -297,7 +313,14 @@ async function priceCart(rawItems) {
     discount = Math.min(r.discount, subtotal);
     deals = r.applied;
   }
-  return { items: items.map(({ product, ...rest }) => rest), subtotal, discount, deals, shipping, total: subtotal - discount + shipping };
+  // Influencer coupon: a percentage off the items (not shipping), only while the sale is off.
+  let coupon = null;
+  if (couponCode) {
+    const c = await usableCoupon(couponCode, phone);
+    coupon = { code: c.code, percent: c.percent, discount: Math.min(subtotal - discount, Math.round((subtotal - discount) * c.percent / 100)) };
+  }
+  const couponDiscount = coupon ? coupon.discount : 0;
+  return { items: items.map(({ product, ...rest }) => rest), subtotal, discount, deals, coupon, shipping, total: subtotal - discount - couponDiscount + shipping };
 }
 
 function newOrderId() {
@@ -310,7 +333,7 @@ function newOrderId() {
 
 const publicOrder = (o) => ({
   id: o.id, status: o.status, createdAt: o.createdAt, paidAt: o.paidAt, items: o.items,
-  subtotal: o.subtotal, discount: o.discount, deals: o.deals, shipping: o.shipping, total: o.total, tracking: o.tracking,
+  subtotal: o.subtotal, discount: o.discount, deals: o.deals, coupon: o.coupon, shipping: o.shipping, total: o.total, tracking: o.tracking,
   city: o.customer.city, state: o.customer.state, eta: etaFor(o.customer.state),
   paymentProvider: o.paymentProvider,
   paymentRef: o.paymentProvider === "upi" && o.paymentId ? "••••" + String(o.paymentId).slice(-4) : null,
@@ -345,6 +368,19 @@ async function handleApi(req, res, url) {
     const state = priorityStateForPincode(pin);
     return json(res, 200, state ? { ok: true, priority: true, state, eta: ETA_FAST } : { ok: true, priority: false, state: null, eta: ETA_STD });
   }
+  // Checks a coupon before checkout. Rate-limited so codes can't be guessed by trying many.
+  if (m === "POST" && p === "/api/coupons/check") {
+    if (!rateLimit("coupon", req, 20, 10 * 60000)) return fail(res, 429, "Too many attempts. Please wait a few minutes.");
+    const b = await readJson(req);
+    const phone = clean(b.phone, 15).replace(/\D/g, "").slice(-10);
+    try {
+      const c = await usableCoupon(b.code, /^[6-9]\d{9}$/.test(phone) ? phone : null);
+      return json(res, 200, { ok: true, code: c.code, percent: c.percent });
+    } catch (e) {
+      if (!e.status) throw e;
+      return json(res, e.status, { error: e.message });
+    }
+  }
   if (m === "POST" && p === "/api/track") {
     const b = await readJson(req);
     if (!rateLimit("track", req, 60, 60000)) return json(res, 200, { ok: true });
@@ -362,10 +398,14 @@ async function handleApi(req, res, url) {
     if ((await db.countRecentUnpaid(customer.phone, 24)) >= MAX_UNPAID_PER_PHONE) {
       return fail(res, 429, "You have several unpaid orders already. Complete one of them from the Track order page, or contact us.");
     }
-    let priced;
-    try { priced = await priceCart(b.items); } catch (e) { return fail(res, e.status || 400, e.message); }
-
-    const order = await db.createOrder({ id: newOrderId(), customer, ...priced, paymentProvider: pay.mode });
+    let priced, order;
+    try {
+      priced = await priceCart(b.items, b.couponCode, customer.phone);
+      order = await db.createOrder({ id: newOrderId(), customer, ...priced, paymentProvider: pay.mode });
+    } catch (e) {
+      if (!e.status) throw e;
+      return json(res, e.status, { error: e.message, ...(e.fields ? { fields: e.fields } : {}) });
+    }
     if (/^[a-z0-9]{8,40}$/.test(b.sid || "")) db.trackEvent(b.sid, "checkout_start").catch((e) => console.error("[og] track failed:", e.message));
 
     if (pay.mode === "razorpay") {
@@ -519,10 +559,10 @@ async function handleApi(req, res, url) {
         if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // guard against spreadsheet formula injection
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
-      const head = ["Order ID", "Created", "Status", "Name", "Phone", "Email", "Address", "City", "State", "Pincode", "Items", "Subtotal", "Discount", "Shipping", "Total", "Payment ID", "Paid at", "Tracking"];
+      const head = ["Order ID", "Created", "Status", "Name", "Phone", "Email", "Address", "City", "State", "Pincode", "Items", "Subtotal", "Discount", "Coupon", "Coupon discount", "Shipping", "Total", "Payment ID", "Paid at", "Tracking"];
       const lines = rows.map((o) => [o.id, o.createdAt, o.status, o.customer.name, o.customer.phone, o.customer.email,
         [o.customer.address1, o.customer.address2].filter(Boolean).join(", "), o.customer.city, o.customer.state, o.customer.pincode,
-        o.items.map((i) => `${i.qty}× ${i.name} (${i.flavor})`).join("; "), o.subtotal, o.discount, o.shipping, o.total, o.paymentId, o.paidAt, o.tracking].map(esc).join(","));
+        o.items.map((i) => `${i.qty}× ${i.name} (${i.flavor})`).join("; "), o.subtotal, o.discount, o.coupon ? `${o.coupon.code} (${o.coupon.percent}%)` : "", o.coupon ? o.coupon.discount : 0, o.shipping, o.total, o.paymentId, o.paidAt, o.tracking].map(esc).join(","));
       res.writeHead(200, { ...BASE_HEADERS, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="og-orders-${db.istDay()}.csv"`, "Cache-Control": "no-store" });
       return res.end("﻿" + [head.join(","), ...lines].join("\n"));
     }
@@ -561,6 +601,35 @@ async function handleApi(req, res, url) {
       if (r.error === "duplicate") return fail(res, 409, "That UPI reference is already used on another order");
       if (r.error) return fail(res, 409, "This order is not awaiting payment");
       return json(res, 200, { order: await db.markPaid(o.id, utr, "admin (UPI verified)") });
+    }
+    // Influencer coupons: create, pause / resume, and results. Terms can't be edited and nothing can be deleted.
+    if (m === "GET" && p === "/api/admin/coupons") return json(res, 200, { coupons: await db.listCoupons() });
+    if (m === "POST" && p === "/api/admin/coupons") {
+      const b = await readJson(req);
+      const code = normCode(b.code);
+      const influencer = clean(b.influencer, 60);
+      const percent = Math.round(Number(b.percent));
+      const expiresOn = b.expiresOn ? String(b.expiresOn).trim() : null;
+      const maxUses = b.maxUses === null || b.maxUses === "" || b.maxUses === undefined ? null : Math.round(Number(b.maxUses));
+      if (influencer.length < 2) return fail(res, 400, "Enter the influencer's name");
+      if (!isCode(code)) return fail(res, 400, "Code must be 3–20 letters or numbers, e.g. RAHUL10");
+      if (!(percent >= 1 && percent <= 90)) return fail(res, 400, "Discount must be between 1% and 90%");
+      if (expiresOn && (!/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) || expiresOn < db.istDay())) return fail(res, 400, "Expiry must be today or a later date");
+      if (maxUses !== null && !(maxUses >= 1 && maxUses <= 1000000)) return fail(res, 400, "Maximum uses must be blank or at least 1");
+      const c = await db.createCoupon({ code, influencer, percent, expiresOn, maxUses, oncePerCustomer: b.oncePerCustomer !== false }, clientIp(req));
+      console.log(`[og] coupon ${code} (${percent}% for ${influencer}) created from ${clientIp(req)}`);
+      return json(res, 201, { coupon: c });
+    }
+    if (m === "POST" && (mm = p.match(/^\/api\/admin\/coupons\/([A-Z0-9]{3,20})\/(pause|resume)$/))) {
+      const c = await db.setCouponActive(mm[1], mm[2] === "resume", clientIp(req));
+      if (!c) return fail(res, 404, "Not found");
+      console.log(`[og] coupon ${mm[1]} ${mm[2]}d from ${clientIp(req)}`);
+      return json(res, 200, { coupon: c });
+    }
+    if (m === "GET" && (mm = p.match(/^\/api\/admin\/coupons\/([A-Z0-9]{3,20})$/))) {
+      const c = await db.getCoupon(mm[1]);
+      if (!c) return fail(res, 404, "Not found");
+      return json(res, 200, { coupon: c, orders: await db.couponOrders(c.code), events: await db.couponEvents(c.code) });
     }
     if (m === "GET" && p === "/api/admin/products") return json(res, 200, { products: await db.listProducts({ includeInactive: true }) });
     if (m === "PATCH" && (mm = p.match(/^\/api\/admin\/products\/([a-z0-9-]{2,40})$/))) {

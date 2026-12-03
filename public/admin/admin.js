@@ -74,7 +74,7 @@
   }
 
   // ---------- Tabs ----------
-  const loaders = { overview: loadOverview, orders: loadOrders, reminders: loadReminders, products: loadProducts, settings: loadSettings };
+  const loaders = { overview: loadOverview, orders: loadOrders, reminders: loadReminders, products: loadProducts, coupons: loadCoupons, settings: loadSettings };
   function showTab(name) {
     if (!loaders[name]) name = "overview";
     $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
@@ -247,6 +247,7 @@
       <div class="d-sec"><h4>Items</h4>
         ${o.items.map((i) => `<div class="d-row"><span>${i.qty} × ${esc(i.name)} (${esc(i.flavor)})</span><b>${inr(i.qty * i.price)}</b></div>`).join("")}
         ${o.discount ? `<div class="d-row"><span>Winter Sale${o.deals && o.deals.length ? ` (${o.deals.map((d) => `${esc(d.name)}${d.times > 1 ? " ×" + d.times : ""}`).join(", ")})` : ""}</span><b style="color:var(--ok)">−${inr(o.discount)}</b></div>` : ""}
+        ${o.coupon ? `<div class="d-row"><span>Coupon ${esc(o.coupon.code)} (${o.coupon.percent}%)</span><b style="color:var(--ok)">−${inr(o.coupon.discount)}</b></div>` : ""}
         <div class="d-row"><span>Shipping</span><b>${inr(o.shipping)}</b></div>
         <div class="d-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Total</span><b>${inr(o.total)}</b></div>
       </div>
@@ -417,6 +418,107 @@
       } catch (err) { toast(err.message); }
     }));
   }
+
+  // ---------- Coupons ----------
+  // Influencer codes. Terms are fixed once created (the database refuses edits); only pause / resume.
+  const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const shareLink = (code) => `${location.origin}/?code=${encodeURIComponent(code)}`;
+  function couponState(c) {
+    if (!c.active) return ["Paused", "pending_payment"];
+    if (c.expiresOn && todayIST() > c.expiresOn) return ["Expired", "cancelled"];
+    if (c.maxUses && c.uses >= c.maxUses) return ["Limit reached", "cancelled"];
+    return ["Active", "delivered"];
+  }
+  const couponPill = (c) => { const [label, cls] = couponState(c); return `<span class="st ${cls}">${label}</span>`; };
+  const couponTerms = (c) => [c.oncePerCustomer ? "1 per customer" : "Unlimited per customer", c.maxUses ? `max ${c.maxUses} uses` : "no use cap", c.expiresOn ? `until ${dmy(c.expiresOn)}` : "no expiry"].join(" · ");
+
+  async function loadCoupons() {
+    const { coupons } = await api("/api/admin/coupons");
+    $("#couponList").innerHTML = coupons.length ? `
+      <div class="table-wrap"><table class="orders coupons">
+        <thead><tr><th>Code</th><th>Influencer</th><th class="r">Off</th><th class="r">Paid orders</th><th class="r">Sales</th><th class="r">Discount given</th><th>Status</th></tr></thead>
+        <tbody>${coupons.map((c) => `
+          <tr data-coupon="${esc(c.code)}">
+            <td><span class="id">${esc(c.code)}</span><small>${c.uses}${c.maxUses ? ` / ${c.maxUses}` : ""} use${c.uses === 1 && !c.maxUses ? "" : "s"}${c.awaiting ? ` · ${c.awaiting} awaiting payment` : ""}</small></td>
+            <td>${esc(c.influencer)}<small>since ${dmy(c.createdAt)}</small></td>
+            <td class="r">${c.percent}%</td>
+            <td class="r"><b>${c.paidOrders}</b><small>${c.customers} customer${c.customers === 1 ? "" : "s"}</small></td>
+            <td class="r">${inr(c.paidSales)}</td>
+            <td class="r">${inr(c.paidDiscount)}</td>
+            <td>${couponPill(c)}</td>
+          </tr>`).join("")}</tbody>
+      </table></div>` : `<div class="empty">No coupons yet. Create one for an influencer on the left.</div>`;
+    if (openCoupon) showCoupon(openCoupon);
+  }
+  let openCoupon = null;
+  document.addEventListener("click", (e) => { const r = e.target.closest("[data-coupon]"); if (r) showCoupon(r.dataset.coupon); });
+
+  async function showCoupon(code) {
+    openCoupon = code;
+    const { coupon: c, orders, events } = await api("/api/admin/coupons/" + encodeURIComponent(code));
+    const paid = orders.filter((o) => ["paid", "packed", "shipped", "delivered"].includes(o.status));
+    const box = $("#couponDetail");
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="panel-head"><h3>${esc(c.code)} · ${esc(c.influencer)} · ${c.percent}% off</h3>
+        <div class="actions">${c.active ? `<button class="btn" id="cpToggle">Pause</button>` : `<button class="btn primary" id="cpToggle">Resume</button>`}<button class="btn" id="cpLink">Copy share link</button></div></div>
+      <p class="muted" style="margin:0 0 6px">${esc(couponTerms(c))}. Created ${dt(c.createdAt)}.</p>
+      <p class="muted" style="margin:0 0 14px">Share link: <code>${esc(shareLink(c.code))}</code></p>
+      <div class="kpi-row">
+        <div><small>Paid orders</small><b>${paid.length}</b></div>
+        <div><small>Sales (paid)</small><b>${inr(paid.reduce((a, o) => a + o.total, 0))}</b></div>
+        <div><small>Discount given</small><b>${inr(paid.reduce((a, o) => a + (o.coupon ? o.coupon.discount : 0), 0))}</b></div>
+        <div><small>Not paid / cancelled</small><b>${orders.length - paid.length}</b></div>
+      </div>
+      <div class="table-wrap"><table class="orders">
+        <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th class="r">Discount</th><th class="r">Total</th><th>Status</th></tr></thead>
+        <tbody>${orders.length ? orders.map((o) => `
+          <tr data-open="${esc(o.id)}">
+            <td><span class="id">${esc(o.id)}</span><small>${dt(o.createdAt)}</small></td>
+            <td>${esc(o.customer.name)}<small>${esc(o.customer.city)}</small></td>
+            <td class="c-items">${o.items.map((i) => `${i.qty}× ${esc(i.name.replace(/^OG\s+/, ""))}`).join("<br>")}</td>
+            <td class="r">${inr(o.coupon ? o.coupon.discount : 0)}</td>
+            <td class="r"><span class="tot">${inr(o.total)}</span></td>
+            <td>${pill(o.status)}</td>
+          </tr>`).join("") : `<tr><td colspan="6"><div class="empty">No orders with this code yet.</div></td></tr>`}</tbody>
+      </table></div>
+      <h4 class="h4">History</h4>
+      <ul class="hist">${events.map((e) => `<li><span>${esc(e.action[0].toUpperCase() + e.action.slice(1))}${e.ip ? ` · from ${esc(e.ip)}` : ""}</span><span>${dt(e.at)}</span></li>`).join("")}</ul>`;
+    $("#cpToggle").addEventListener("click", async () => {
+      try { await api(`/api/admin/coupons/${encodeURIComponent(c.code)}/${c.active ? "pause" : "resume"}`, { method: "POST", body: "{}" }); toast(c.active ? `${c.code} paused` : `${c.code} is active again`); loadCoupons(); }
+      catch (err) { toast(err.message); }
+    });
+    $("#cpLink").addEventListener("click", () => { navigator.clipboard && navigator.clipboard.writeText(shareLink(c.code)).then(() => toast("Share link copied")); });
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // Suggest a code from the name and discount (e.g. Rahul + 10 → RAHUL10) until the code is typed by hand.
+  const cf = $("#couponForm");
+  let codeTouched = false;
+  cf.elements.code.addEventListener("input", () => { codeTouched = true; cf.elements.code.value = cf.elements.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
+  const suggest = () => {
+    if (codeTouched) return;
+    const name = cf.elements.influencer.value.toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().split(/\s+/)[0] || "";
+    cf.elements.code.value = name ? (name.slice(0, 12) + (cf.elements.percent.value || "")).slice(0, 20) : "";
+  };
+  cf.elements.influencer.addEventListener("input", suggest);
+  cf.elements.percent.addEventListener("input", suggest);
+  cf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = {
+      influencer: cf.elements.influencer.value.trim(), code: cf.elements.code.value.trim(), percent: cf.elements.percent.value,
+      expiresOn: cf.elements.expiresOn.value || null, maxUses: cf.elements.maxUses.value || null, oncePerCustomer: cf.elements.oncePerCustomer.checked,
+    };
+    if (!body.influencer || !body.code || !body.percent) return toast("Fill in the influencer, discount and code");
+    if (!confirm(`Create ${body.code.toUpperCase()}: ${body.percent}% off for ${body.influencer}?\n\nThis can't be edited or deleted later (you can pause it).`)) return;
+    try {
+      const { coupon } = await api("/api/admin/coupons", { method: "POST", body: JSON.stringify(body) });
+      toast(`${coupon.code} created`);
+      cf.reset(); codeTouched = false;
+      openCoupon = coupon.code;
+      loadCoupons();
+    } catch (err) { toast(err.message); }
+  });
 
   // ---------- Settings ----------
   async function loadSettings() {

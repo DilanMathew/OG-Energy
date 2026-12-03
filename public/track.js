@@ -34,6 +34,7 @@
           <div><span>Order</span><b class="order-id">${esc(o.id)}</b></div>
           ${o.items.map((i) => `<div><span>${i.qty} × ${esc(i.name)} (${esc(i.flavor)})</span><b>${inr(i.qty * (i.mrp || i.price))}</b></div>`).join("")}
           ${(() => { const s = o.items.reduce((a, i) => a + (i.mrp || i.price) * i.qty, 0) - (o.subtotal - (o.discount || 0)); return s > 0 ? `<div><span>${o.discount ? "Winter Sale" : "Discount on MRP"}</span><b style="color:var(--ok)">−${inr(s)}</b></div>` : ""; })()}
+          ${o.coupon && o.coupon.discount ? `<div><span>Coupon ${esc(o.coupon.code)} (${o.coupon.percent}%)</span><b style="color:var(--ok)">−${inr(o.coupon.discount)}</b></div>` : ""}
           <div><span>Total</span><b>${inr(o.total)}</b></div>
         </div>${body}`;
       const payNow = $("#payNow");

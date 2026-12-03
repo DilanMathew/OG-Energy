@@ -525,7 +525,56 @@
     // Prices are shown at MRP; the saving line is everything below MRP (everyday price + any sale deal).
     const mrpTotal = lines.reduce((a, l) => a + mrpOf(l.product) * l.qty, 0);
     const savings = mrpTotal - (subtotal - discount);
-    return { lines, subtotal, discount, deals, shipping, mrpTotal, savings, total: subtotal - discount + shipping };
+    // Influencer coupon: same maths as the server (a % of the items, rounded), and never during the sale.
+    const couponOff = activeCoupon() && lines.length ? Math.min(subtotal - discount, Math.round((subtotal - discount) * coupon.percent / 100)) : 0;
+    return { lines, subtotal, discount, deals, shipping, mrpTotal, savings, couponOff, total: subtotal - discount - couponOff + shipping };
+  }
+
+  // ---------- Influencer coupons ----------
+  // A coupon is { code, percent } once the server has accepted it. Influencer links carry ?code=XYZ10.
+  let coupon = store.get("og-coupon", null);
+  const linkCode = (() => { const s = new URLSearchParams(location.search); return s.get("code") || s.get("coupon") || ""; })();
+  const activeCoupon = () => (coupon && !saleOn() ? coupon : null);
+  const setCoupon = (c) => { coupon = c; store.set("og-coupon", c); pending = null; };
+  async function applyCoupon(code, { quiet = false } = {}) {
+    try {
+      const r = await api("/api/coupons/check", { method: "POST", body: JSON.stringify({ code, phone: (store.get("og-customer", {}) || {}).phone || "" }) });
+      setCoupon({ code: r.code, percent: r.percent });
+      if (!quiet || linkCode) showToast(`Coupon ${r.code} applied: ${r.percent}% off your order`);
+      renderCart();
+      return null;
+    } catch (e) {
+      if (quiet) setCoupon(null);
+      renderCart();
+      return e.message;
+    }
+  }
+  // On load: an influencer link (?code=XYZ10) applies its code; a saved code is re-checked quietly.
+  function initCoupon() {
+    if (linkCode) {
+      history.replaceState(null, "", location.pathname + location.hash); // keep the code out of shared/bookmarked URLs
+      if (saleOn()) { showToast("Coupon codes work after the Winter Sale; sale prices already apply"); return; }
+      applyCoupon(linkCode, { quiet: true }).then((err) => { if (err) showToast(err); });
+    } else if (coupon && !saleOn()) applyCoupon(coupon.code, { quiet: true });
+  }
+  function renderCoupon() {
+    const box = $("#couponBox");
+    box.hidden = saleOn() || !cart.length;
+    if (box.hidden) return;
+    const c = activeCoupon();
+    box.innerHTML = c
+      ? `<div class="coupon-on"><span><b>${esc(c.code)}</b> · ${c.percent}% off applied</span><button type="button" class="coupon-remove">Remove</button></div>`
+      : `<form class="coupon-form" novalidate><input name="code" placeholder="Coupon code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" aria-label="Coupon code" /><button class="btn btn-ghost btn-sm" type="submit">Apply</button></form><p class="coupon-msg" role="status"></p>`;
+    if (c) $(".coupon-remove", box).addEventListener("click", () => { setCoupon(null); renderCart(); });
+    else $(".coupon-form", box).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = $("input", box), code = input.value.trim();
+      if (!code) return;
+      const btn = $("button", box); btn.classList.add("loading");
+      const err = await applyCoupon(code);
+      btn.classList.remove("loading");
+      if (err) { $(".coupon-msg", $("#couponBox")).textContent = err; const i = $("#couponBox input"); if (i) i.value = code; }
+    });
   }
   const mrpOf = (p) => (p.mrp && p.mrp > p.price ? p.mrp : p.price);
   // A placed order's items at MRP plus one saving line (orders placed before MRPs were recorded fall back to price).
@@ -533,7 +582,8 @@
     const mrpTotal = order.items.reduce((a, i) => a + (i.mrp || i.price) * i.qty, 0);
     const savings = mrpTotal - (order.subtotal - (order.discount || 0));
     return order.items.map((i) => `<div><span>${i.qty} × ${esc(i.name.replace(/^OG\s+/, ""))} (${esc(i.flavor)})</span><b>${inr((i.mrp || i.price) * i.qty)}</b></div>`).join("") +
-      (savings > 0 ? `<div class="sum-sale"><span>${order.discount ? "Winter Sale" : "Discount on MRP"}</span><b>−${inr(savings)}</b></div>` : "");
+      (savings > 0 ? `<div class="sum-sale"><span>${order.discount ? "Winter Sale" : "Discount on MRP"}</span><b>−${inr(savings)}</b></div>` : "") +
+      (order.coupon && order.coupon.discount ? `<div class="sum-sale"><span>Coupon ${esc(order.coupon.code)} (${order.coupon.percent}%)</span><b>−${inr(order.coupon.discount)}</b></div>` : "");
   }
   // Label for the saving line: the sale's name while it runs, otherwise a plain discount on MRP.
   const savingsLabel = (deals) => (saleOn() ? "Winter Sale" + (deals && deals.length ? " · " + dealsLabel(deals) : "") : "Discount on MRP");
@@ -550,10 +600,13 @@
       });
       cart = merged.filter((l) => { const p = productById(l.productId); return p && p.flavors.some((f) => f.name === l.flavor); });
     }
-    const { lines, deals, shipping, mrpTotal, savings, total } = cartTotals();
+    const { lines, deals, shipping, mrpTotal, savings, couponOff, total } = cartTotals();
     const count = cart.reduce((a, l) => a + l.qty, 0);
     $("#cartSaleRow").hidden = !savings;
     if (savings) { $("#cartSaleLabel").textContent = savingsLabel(deals); $("#cartSale").textContent = "−" + inr(savings); }
+    $("#cartCouponRow").hidden = !couponOff;
+    if (couponOff) { $("#cartCouponLabel").textContent = `Coupon ${coupon.code} (${coupon.percent}%)`; $("#cartCoupon").textContent = "−" + inr(couponOff); }
+    renderCoupon();
     cartCount.textContent = count;
     cartCount.classList.toggle("show", count > 0);
     $("#cartSubtotal").textContent = inr(mrpTotal);
@@ -640,11 +693,12 @@
     small.classList.toggle("hint", !!hint);
   }
   function renderSummary() {
-    const { lines, deals, shipping, mrpTotal, savings, total } = cartTotals();
+    const { lines, deals, shipping, mrpTotal, savings, couponOff, total } = cartTotals();
     $("#summary").innerHTML =
       lines.map((l) => `<div><span>${l.qty} × ${esc(l.product.name.replace(/^OG\s+/, ""))} (${esc(l.flavor)})</span><b>${inr(mrpOf(l.product) * l.qty)}</b></div>`).join("") +
       `<div><span>Subtotal (MRP)</span><b>${inr(mrpTotal)}</b></div>` +
       (savings ? `<div class="sum-sale"><span>${esc(savingsLabel(deals))}</span><b>−${inr(savings)}</b></div>` : "") +
+      (couponOff ? `<div class="sum-sale"><span>Coupon ${esc(coupon.code)} (${coupon.percent}%)</span><b>−${inr(couponOff)}</b></div>` : "") +
       `<div><span>Shipping</span><b>${shipping ? inr(shipping) : "Free"}</b></div><div class="tot"><span>Total to pay</span><b>${inr(total)}</b></div>`;
     const upi = config.paymentMode === "upi";
     $("#payBtn").textContent = pending
@@ -699,12 +753,14 @@
     const btn = $("#payBtn");
     btn.classList.add("loading");
     try {
-      const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ sid, customer: c, items: cart }) });
+      const cp = activeCoupon();
+      const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ sid, customer: c, items: cart, couponCode: cp ? cp.code : undefined }) });
       pending = { ...r, phone: c.phone };
       startPayment(pending);
     } catch (e) {
       if (e.data && e.data.fields) Object.entries(e.data.fields).forEach(([k, v]) => fieldMsg(k, v));
-      $("#formError").textContent = e.message;
+      $("#formError").textContent = e.data && e.data.fields && e.data.fields.coupon
+        ? `${e.data.fields.coupon}. Go back to your cart to remove the coupon.` : e.message;
     } finally {
       btn.classList.remove("loading");
     }
@@ -780,7 +836,7 @@
   }
 
   function submitted(order) {
-    pending = null; cart = []; saveCart(); renderCart(); openCart(false); setStep(1);
+    pending = null; cart = []; saveCart(); coupon = null; store.set("og-coupon", null); renderCart(); openCart(false); setStep(1);
     openModal(`
       <div class="modal-icon wait"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
       <h3 id="modalTitle">Payment submitted</h3>
@@ -799,7 +855,7 @@
   }
 
   function paid(order) {
-    pending = null; cart = []; saveCart(); renderCart(); openCart(false); setStep(1);
+    pending = null; cart = []; saveCart(); coupon = null; store.set("og-coupon", null); renderCart(); openCart(false); setStep(1);
     openModal(`
       <div class="modal-icon"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h3 id="modalTitle">You're an OG.</h3>
@@ -1329,6 +1385,6 @@
   // ---------- Boot ----------
   renderCart();
   Promise.all([api("/api/config"), api("/api/products")])
-    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); startWinter(); renderProducts(); renderSale(); renderCart(); if (pdpMatch) renderPdp(pdpMatch[1]); else if (dealMatch) renderDealPage(dealMatch[1]); })
+    .then(([c, p]) => { config = c; products = p.products; applyPaymentCopy(); startWinter(); renderProducts(); renderSale(); renderCart(); if (pdpMatch) renderPdp(pdpMatch[1]); else if (dealMatch) renderDealPage(dealMatch[1]); initCoupon(); })
     .catch(() => { if (isPdp) $("#pdp").innerHTML = `<p class="pdp-missing">Couldn't load this product. Please refresh the page.</p>`; $("#products").innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--muted)">Couldn't load products. Please refresh the page.</p>`; });
 })();

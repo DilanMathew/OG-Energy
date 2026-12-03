@@ -314,3 +314,22 @@ table.orders { width: 100%; border-collapse: collapse; }
 
 .sale-state { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; background: #eee; color: #555; vertical-align: middle; }
 .sale-state.on { background: #e5f4ea; color: #1e7d43; }
+
+/* Coupons */
+.coupon-layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; margin-bottom: 18px; }
+.coupon-layout .note { font-size: 12.5px; margin: 12px 0; }
+.coupon-layout .toggle { margin-top: 12px; }
+.upper { text-transform: uppercase; letter-spacing: 0.05em; }
+table.coupons tr[data-coupon] { cursor: pointer; }
+.kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.kpi-row div { padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.kpi-row small { display: block; color: var(--muted); font-size: 12px; }
+.kpi-row b { font-size: 20px; }
+#couponDetail .panel-head { flex-wrap: wrap; }
+#couponDetail .actions { display: flex; gap: 8px; }
+#couponDetail code { font-size: 12.5px; user-select: all; }
+.h4 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+@media (max-width: 900px) {
+  .coupon-layout { grid-template-columns: minmax(0, 1fr); }
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
