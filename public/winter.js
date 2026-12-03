@@ -69,18 +69,31 @@
     const ground = document.createElement("div");
     ground.className = "w-ground";
     ground.setAttribute("aria-hidden", "true");
-    const W = 1600, t = treeline(W);
-    ground.innerHTML = `<svg viewBox="0 0 ${W} 260" preserveAspectRatio="xMidYMax slice">
+    hero.prepend(ground);
+    // The scene is drawn to the box's exact shape (260 units tall, as wide as the screen needs), so trees are
+    // never cropped on wide screens or squashed on narrow ones. It is redrawn when the width changes.
+    let drawnFor = "";
+    const draw = () => {
+      const bw = ground.clientWidth, bh = ground.clientHeight;
+      if (!bw || !bh) return;
+      const W = Math.round((bw / bh) * 260), key = String(W);
+      if (key === drawnFor) return;
+      drawnFor = key;
+      const t = treeline(W), sx = (W / 1600).toFixed(4);
+      ground.innerHTML = `<svg viewBox="0 0 ${W} 260" preserveAspectRatio="xMidYMax meet">
         <defs>${TREES}<linearGradient id="wHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2edf4"/></linearGradient></defs>
         <g color="#6f9a90" opacity=".85">${t.back}</g>
-        <path d="M0 150 C 220 128 420 150 640 138 S 1080 118 1300 140 S 1520 150 1600 136 V260 H0Z" fill="url(#wHill)"/>
+        <path transform="scale(${sx} 1)" d="M0 150 C 220 128 420 150 640 138 S 1080 118 1300 140 S 1520 150 1600 136 V260 H0Z" fill="url(#wHill)"/>
         <g color="#0f3a2a">${t.front}</g>
         <g>${t.deco}</g>
-        <path d="M0 206 C 260 192 520 214 800 202 S 1320 188 1600 206 V260 H0Z" fill="#f3f7fa"/>
-        <path d="M0 230 C 300 214 560 240 860 228 S 1360 214 1600 230 V260 H0Z" fill="var(--snow-floor, #fbf6ec)"/>
+        <path transform="scale(${sx} 1)" d="M0 206 C 260 192 520 214 800 202 S 1320 188 1600 206 V260 H0Z" fill="#f3f7fa"/>
+        <path transform="scale(${sx} 1)" d="M0 230 C 300 214 560 240 860 228 S 1360 214 1600 230 V260 H0Z" fill="var(--snow-floor, #fbf6ec)"/>
       </svg>`;
+    };
+    draw();
+    let rt;
+    window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 200); });
 
-    hero.prepend(ground);
     hero.prepend(canvas);
     hero.prepend(sky);
     return { canvas, sky, ground };
