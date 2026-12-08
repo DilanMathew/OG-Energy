@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OG Winter Sale poster</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root { --fire: #f7931e; --fire-2: #ffb347; --lime: #8dc63f; --ink: #0b1626; --snow: #f4f8fb; --red: #e23a4e; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; background: #000; }
+  body { font-family: "Inter", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  .poster { position: relative; width: 1080px; height: 1350px; overflow: hidden;
+    background: radial-gradient(1100px 700px at 50% 38%, #1d3e66 0%, #10243f 45%, #081325 100%); }
+  .poster.alt { background: radial-gradient(1100px 700px at 50% 38%, #3b1f4f 0%, #1c1736 50%, #0b0d20 100%); }
+  canvas#snow { position: absolute; inset: 0; z-index: 1; }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 330px; z-index: 2; }
+  .ground svg { width: 100%; height: 100%; display: block; }
+  .content { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; padding: 64px 70px 0; }
+
+  .top { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+  .top img { height: 64px; }
+  .tag { font: 800 22px "Inter"; letter-spacing: .28em; text-transform: uppercase; padding: 12px 22px 12px 26px;
+    border: 2px solid rgba(255,255,255,.55); border-radius: 999px; display: flex; align-items: center; gap: 10px; }
+  .tag svg { width: 22px; height: 22px; }
+
+  .kicker { margin-top: 54px; font: 800 26px "Inter"; letter-spacing: .34em; color: var(--fire-2); text-transform: uppercase; }
+  h1 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; text-align: center; line-height: .92;
+    font-size: 148px; letter-spacing: .005em; margin-top: 14px; text-shadow: 0 6px 30px rgba(0,0,0,.35); }
+  h1 em { font-style: normal; color: var(--fire); }
+  .sub { margin-top: 18px; font: 600 28px "Inter"; color: rgba(255,255,255,.82); text-align: center; }
+
+  /* ----- single hero layout ----- */
+  .hero { position: relative; margin-top: 26px; width: 100%; height: 420px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .packs { position: relative; height: 420px; width: 600px; }
+  .side { position: relative; width: 330px; height: 420px; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; }
+  .side .badge { position: absolute; top: -20px; left: 0; }
+  .side .price { position: relative; width: 330px; }
+  .packs img { position: absolute; bottom: 0; filter: drop-shadow(0 30px 40px rgba(0,0,0,.55)); }
+  .plus { position: absolute; z-index: 5; width: 92px; height: 92px; border-radius: 50%; background: #fff; color: var(--ink);
+    font: 400 74px/92px "Anton"; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+
+  .price { position: absolute; z-index: 6; background: #fff; color: var(--ink); border-radius: 30px; padding: 24px 28px 26px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.4); text-align: left; }
+  .price .was { font: 700 40px "Inter"; color: #4f5a68; text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--red); }
+  .price .now { font: 400 100px/1 "Anton"; color: var(--ink); margin-top: 4px; letter-spacing: .01em; }
+  .price .now small { font-size: .55em; vertical-align: .62em; margin-right: 4px; }
+  .price .lbl { font: 800 18px "Inter"; letter-spacing: .2em; text-transform: uppercase; color: #5b6573; }
+  .badge { position: absolute; z-index: 7; width: 190px; height: 190px; border-radius: 50%; background: var(--fire); color: #111;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: rotate(-10deg);
+    box-shadow: 0 0 0 8px rgba(247,147,30,.28), 0 20px 50px rgba(0,0,0,.45); }
+  .badge b { font: 400 64px/1 "Anton"; }
+  .badge span { font: 900 30px/1 "Inter"; letter-spacing: .12em; margin-top: 6px; }
+  .badge i { font: 700 17px/1.2 "Inter"; font-style: normal; letter-spacing: .06em; margin-top: 8px; text-transform: uppercase; }
+
+  /* ----- two card layout ----- */
+  .cards { margin-top: 44px; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+  .card { position: relative; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18); border-radius: 34px;
+    padding: 26px 26px 28px; display: flex; flex-direction: column; align-items: center; backdrop-filter: blur(6px); }
+  .card .imgs { position: relative; height: 290px; width: 100%; }
+  .card .imgs img { position: absolute; bottom: 0; filter: drop-shadow(0 22px 28px rgba(0,0,0,.5)); }
+  .card h3 { font: 400 52px/1 "Anton"; text-transform: uppercase; margin-top: 18px; letter-spacing: .01em; text-align: center; }
+  .card .meta { font: 600 20px "Inter"; color: rgba(255,255,255,.72); margin-top: 8px; text-align: center; }
+  .card .pbox { margin-top: 18px; width: 100%; background: #fff; color: var(--ink); border-radius: 22px; padding: 16px 20px; display: flex;
+    align-items: center; justify-content: space-between; }
+  .card .pbox .was { font: 700 30px "Inter"; color: #4f5a68; text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--red); }
+  .card .pbox .now { font: 400 76px/1 "Anton"; }
+  .card .pbox .now small { font-size: .55em; vertical-align: .6em; margin-right: 3px; }
+  .card .off { position: absolute; top: -22px; right: -14px; background: var(--fire); color: #111; font: 900 26px "Inter"; letter-spacing: .04em;
+    padding: 12px 20px; border-radius: 999px; transform: rotate(6deg); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+
+  .foot { position: absolute; z-index: 4; left: 0; right: 0; bottom: 46px; display: flex; flex-direction: column; align-items: center; color: var(--ink); }
+  .foot .cta { font: 400 46px/1 "Anton"; letter-spacing: .04em; text-transform: uppercase; background: var(--ink); color: #fff; padding: 20px 46px 18px; border-radius: 999px; }
+  .foot .cta em { color: var(--fire); font-style: normal; }
+  .foot .handle { margin-top: 16px; font: 700 24px "Inter"; letter-spacing: .08em; color: #33465e; }
+</style>
+</head>
+<body>
+<div class="poster" id="poster">
+  <canvas id="snow" width="1080" height="1350"></canvas>
+  <div class="ground">
+    <svg viewBox="0 0 1080 330" preserveAspectRatio="none">
+      <defs>
+        <symbol id="pine" viewBox="0 0 100 130"><path d="M50 2 72 36H61l22 32H69l25 38H6l25-38H17l22-32H28z" fill="currentColor"/><rect x="45" y="104" width="10" height="24" fill="currentColor"/></symbol>
+        <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfeaf2"/></linearGradient>
+      </defs>
+      <g id="trees" style="color:#0a1a2e"></g>
+      <path d="M0 120 C 180 92 360 126 560 108 S 900 84 1080 112 V330 H0Z" fill="url(#hill)"/>
+      <path d="M0 200 C 240 182 480 214 760 196 S 1000 186 1080 200 V330 H0Z" fill="#f3f7fa"/>
+    </svg>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+const IMG = { whey: "whey-box.webp", yeast: "yeast-box.webp", crF: "creatine-fruit-fusion.webp", crO: "creatine.webp" };
+const R = (n) => "<small>₹</small>" + n.toLocaleString("en-IN");
+const flake = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2M4 10.5l3.4-.4-1.4-3.1M20 13.5l-3.4.4 1.4 3.1M4 13.5l3.4.4-1.4 3.1M20 10.5l-3.4-.4 1.4-3.1"/></svg>`;
+const header = `<div class="top"><img src="logo-white.png" alt="OG"><div class="tag">${flake}Winter Sale</div></div>`;
+const foot = `<div class="foot"><div class="cta">Shop now <em>·</em> @og_nutrition.in</div><div class="handle">LIMITED TIME WINTER OFFER</div></div>`;
+
+const card = (o) => `<div class="card"><div class="off">${o.off}</div>
+  <div class="imgs">${o.imgs}</div>
+  <h3>${o.title}</h3><div class="meta">${o.meta}</div>
+  <div class="pbox"><div><div class="was">₹${o.was.toLocaleString("en-IN")}</div></div><div class="now">${R(o.now)}</div></div></div>`;
+
+const P = {
+  "buy2-protein": { alt: false, html: `${header}
+    <div class="kicker">Double up deal</div>
+    <h1>Buy 2,<br><em>save ₹999</em></h1>
+    <div class="cards">
+      ${card({ off: "₹999 OFF", title: "2 × Whey", meta: "56 sachets · 24g protein each", was: 7998, now: 6999,
+        imgs: `<img src="${IMG.whey}" style="height:250px;left:24px;bottom:8px"><img src="${IMG.whey}" style="height:280px;right:22px">` })}
+      ${card({ off: "₹999 OFF", title: "2 × Yeast Protein", meta: "56 sachets · dairy free", was: 5998, now: 4999,
+        imgs: `<img src="${IMG.yeast}" style="height:250px;left:24px;bottom:8px"><img src="${IMG.yeast}" style="height:280px;right:22px">` })}
+    </div>${foot}` },
+
+  "buy2-creatine": { alt: true, html: `${header}
+    <div class="kicker">Double up deal</div>
+    <h1>Buy 2<br><em>Creatine</em></h1>
+    <div class="sub">Creatine Monohydrate + Taurine · 120g tubs · mix any flavours</div>
+    <div class="hero"><div class="packs">
+      <img src="${IMG.crO}" style="height:330px;left:10px;bottom:30px">
+      <img src="${IMG.crF}" style="height:380px;left:210px;bottom:0;z-index:2">
+    </div><div class="side"><div class="badge"><b>₹599</b><span>OFF</span></div><div class="price"><div class="lbl">2 tubs for</div><div class="was">₹1,998</div><div class="now">${R(1399)}</div></div></div></div>${foot}` },
+
+  "combo-whey": { alt: false, html: `${header}
+    <div class="kicker">Combo deal</div>
+    <h1>Whey <em>+</em><br>Creatine</h1>
+    <div class="sub">Pay the price of Whey, the Creatine is on us</div>
+    <div class="hero"><div class="packs">
+      <img src="${IMG.whey}" style="height:400px;left:0;bottom:0">
+      <div class="plus" style="left:300px;bottom:170px">+</div>
+      <img src="${IMG.crF}" style="height:290px;left:350px;bottom:10px">
+    </div><div class="side"><div class="badge"><b>₹999</b><span>OFF</span></div><div class="price"><div class="lbl">Combo price</div><div class="was">₹4,998</div><div class="now">${R(3999)}</div></div></div></div>${foot}` },
+
+  "combo-yeast": { alt: true, html: `${header}
+    <div class="kicker">Combo deal</div>
+    <h1>Yeast Protein<br><em>+ Creatine</em></h1>
+    <div class="sub">Pay the price of Yeast Protein, the Creatine is on us</div>
+    <div class="hero"><div class="packs">
+      <img src="${IMG.yeast}" style="height:400px;left:0;bottom:0">
+      <div class="plus" style="left:300px;bottom:170px">+</div>
+      <img src="${IMG.crO}" style="height:290px;left:350px;bottom:10px">
+    </div><div class="side"><div class="badge"><b>₹999</b><span>OFF</span></div><div class="price"><div class="lbl">Combo price</div><div class="was">₹3,998</div><div class="now">${R(2999)}</div></div></div></div>${foot}` },
+
+  "buy1-protein": { alt: false, html: `${header}
+    <div class="kicker">Winter prices</div>
+    <h1>₹200 off<br><em>every box</em></h1>
+    <div class="cards">
+      ${card({ off: "₹200 OFF", title: "Whey", meta: "28 sachets · 24g protein each", was: 3999, now: 3799,
+        imgs: `<img src="${IMG.whey}" style="height:290px;left:50%;transform:translateX(-50%)">` })}
+      ${card({ off: "₹200 OFF", title: "Yeast Protein", meta: "28 sachets · dairy free", was: 2999, now: 2799,
+        imgs: `<img src="${IMG.yeast}" style="height:290px;left:50%;transform:translateX(-50%)">` })}
+    </div>${foot}` },
+
+  "buy1-creatine": { alt: true, html: `${header}
+    <div class="kicker">Winter prices</div>
+    <h1>Creatine<br><em>+ Taurine</em></h1>
+    <div class="sub">120g tub · Fruit Fusion or Orange</div>
+    <div class="hero"><div class="packs">
+      <img src="${IMG.crF}" style="height:380px;left:10px;bottom:0;z-index:2">
+      <img src="${IMG.crO}" style="height:320px;left:250px;bottom:36px">
+    </div><div class="side"><div class="badge"><b>₹200</b><span>OFF</span></div><div class="price"><div class="lbl">Now only</div><div class="was">₹999</div><div class="now">${R(799)}</div></div></div></div>${foot}` },
+};
+
+const id = new URLSearchParams(location.search).get("p") || "buy2-protein";
+const cfg = P[id];
+if (cfg.alt) document.getElementById("poster").classList.add("alt");
+document.getElementById("content").innerHTML = cfg.html;
+
+// seeded randomness so every render looks the same
+let seed = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
+const rnd = (a, b) => { seed = (seed * 1664525 + 1013904223) >>> 0; return a + (seed / 4294967296) * (b - a); };
+
+const trees = [];
+for (let x = -20; x < 1120; x += rnd(60, 120)) {
+  const h = rnd(70, 150), w = h * 0.74;
+  trees.push(`<use href="#pine" x="${(x - w / 2).toFixed(0)}" y="${(112 - h + rnd(0, 16)).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}"/>`);
+}
+document.getElementById("trees").innerHTML = trees.join("");
+
+const ctx = document.getElementById("snow").getContext("2d");
+for (let i = 0; i < 90; i++) { // stars
+  ctx.fillStyle = `rgba(255,255,255,${rnd(.25, .8)})`; ctx.beginPath(); ctx.arc(rnd(0, 1080), rnd(0, 700), rnd(.6, 1.6), 0, 7); ctx.fill();
+}
+for (let i = 0; i < 220; i++) { // snow
+  const z = rnd(0, 1), r = 1.2 + z * 4.2;
+  ctx.fillStyle = `rgba(255,255,255,${.35 + z * .55})`; ctx.beginPath(); ctx.arc(rnd(0, 1080), rnd(0, 1350), r, 0, 7); ctx.fill();
+}
+</script>
+</body>
+</html>
