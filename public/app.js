@@ -1218,6 +1218,7 @@
       how: HOW_PROTEIN,
       gallery: ["/img/lineup.webp"],
       nutrition: "/img/nutrition-whey.webp",
+      ingredients: "/img/ingredients-whey.webp",
     },
     "og-yeast": {
       eyebrow: "Dairy-free protein",
@@ -1229,6 +1230,7 @@
       how: HOW_PROTEIN,
       gallery: ["/img/lineup.webp"],
       nutrition: "/img/nutrition-yeast.webp",
+      ingredients: "/img/ingredients-yeast.webp",
     },
     "og-creatine": {
       eyebrow: "The strength stack",
@@ -1240,6 +1242,7 @@
       how: [["Measure", "Use the serving size printed on the label."], ["Mix", "Stir into water until dissolved."], ["Follow the label", "Refer to the pack for directions."]],
       gallery: [],
       nutrition: "/img/nutrition-creatine.webp",
+      ingredients: "/img/ingredients-creatine.webp",
     },
   };
 
@@ -1265,8 +1268,9 @@
     if (pack) pack.contents.forEach((c) => addImg(c.image, `${c.name} sachet`));
     else p.flavors.forEach((f) => addImg(f.image, `${f.name} sachet`));
     d.gallery.forEach((src) => addImg(src, "OG range"));
-    // Nutrition facts go last: a full page, shown larger, with a link to open it at full size.
+    // Nutrition facts and ingredients go last: shown larger, with a link to open them at full size.
     addImg(d.nutrition, `${p.name} nutrition facts`, true);
+    addImg(d.ingredients, `${p.name} ingredients`, true);
 
     const others = products.filter((x) => x.id !== p.id);
     root.style.setProperty("--accent", p.flavors[0].color || p.accent);
@@ -1279,7 +1283,7 @@
             ${!p.inStock ? `<span class="p-badge sold">Out of stock</span>` : ""}
             <a class="pdp-zoom" id="pdpZoom" href="#" target="_blank" rel="noopener" hidden>View full size</a>
           </div>
-          ${imgs.length > 1 ? `<div class="pdp-thumbs" role="list">${imgs.map((im, i) => `<button class="pdp-thumb${i === 0 ? " on" : ""}${im.doc ? " doc" : ""}" role="listitem" data-i="${i}" aria-label="${im.doc ? "Show nutrition facts" : `Show image ${i + 1}`}"><img src="${esc(im.src)}" alt="" loading="lazy" /></button>`).join("")}</div>` : ""}
+          ${imgs.length > 1 ? `<div class="pdp-thumbs" role="list">${imgs.map((im, i) => `<button class="pdp-thumb${i === 0 ? " on" : ""}${im.doc ? " doc" : ""}" role="listitem" data-i="${i}" aria-label="${im.doc ? `Show ${im.src.includes("ingredients") ? "ingredients" : "nutrition facts"}` : `Show image ${i + 1}`}"><img src="${esc(im.src)}" alt="" loading="lazy" /></button>`).join("")}</div>` : ""}
         </div>
 
         <div class="pdp-info">
