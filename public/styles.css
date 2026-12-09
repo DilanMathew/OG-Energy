@@ -744,7 +744,8 @@ body.is-pdp .scroll-cue { display: none; }
 .pdp-gallery { position: sticky; top: 96px; }
 .pdp-stage { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; overflow: hidden; border: 2px solid #111; border-radius: 28px; box-shadow: 6px 6px 0 #111;
   background: radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--accent) 34%, #fff) 0%, rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, color-mix(in srgb, var(--accent) 10%, #fff) 0%, color-mix(in srgb, var(--accent) 20%, #f4f1ec) 100%); transition: background 0.4s; }
-.pdp-stage img { width: auto; max-width: 78%; max-height: 82%; object-fit: contain; filter: drop-shadow(0 26px 26px rgba(40, 20, 0, 0.26)); transition: opacity 0.18s ease, transform 0.4s var(--ease); }
+/* The photo gets a fixed box inside the stage and is fitted into it whole, so tall sachets never spill out. */
+.pdp-stage img { position: absolute; top: 9%; left: 11%; width: 78%; height: 82%; object-fit: contain; filter: drop-shadow(0 26px 26px rgba(40, 20, 0, 0.26)); transition: opacity 0.18s ease, transform 0.4s var(--ease); }
 .pdp-stage img.swapping { opacity: 0; transform: scale(0.95); }
 .pdp-thumbs { display: flex; gap: 10px; margin-top: 16px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
 .pdp-thumb { flex: 0 0 76px; width: 76px; height: 76px; display: block; overflow: hidden; border-radius: 14px; border: 1.5px solid var(--line-2); background: #fff; padding: 7px; transition: border-color 0.2s, box-shadow 0.2s; }
@@ -755,8 +756,7 @@ body.is-pdp .scroll-cue { display: none; }
 .pdp-stage.doc img.swapping { transform: none; }
 .pdp-zoom { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; padding: 8px 14px; border-radius: 999px; border: 2px solid #111; background: #fff; font-size: 13px; font-weight: 800; box-shadow: 3px 3px 0 #111; }
 .pdp-zoom:hover { background: var(--fire); }
-.pdp-thumb.doc { padding: 0; }
-.pdp-thumb.doc img { object-fit: cover; object-position: top center; }
+.pdp-thumb.doc { padding: 4px; }
 .pdp-thumb:hover { border-color: #111; }
 .pdp-thumb.on { border-color: #111; box-shadow: inset 0 0 0 1px #111; background: color-mix(in srgb, var(--accent) 22%, #fff); }
 
