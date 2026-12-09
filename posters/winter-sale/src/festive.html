@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OG Very Merry Winter Sale</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Yellowtail&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink: #111; --green: #0f5a32; --red: #d9302c; --yellow: #f9d64a; --orange: #f7931e; --lime: #6aa12b; --sky: #8cc2ea; --cream: #fff6e6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; background: #fff; }
+  body { font-family: "Fredoka", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .frame { position: absolute; inset: 22px; border: 5px solid var(--ink); border-radius: 56px; overflow: hidden; }
+  .abs { position: absolute; }
+  .logo { position: absolute; top: 58px; left: 62px; height: 58px; z-index: 5; }
+  .script { font-family: "Yellowtail", cursive; font-weight: 400; color: var(--red); line-height: 1; }
+  .head { font-family: "Fredoka"; font-weight: 700; line-height: .9; letter-spacing: -.01em; }
+  .pill { display: inline-block; font: 800 19px "Inter"; letter-spacing: .14em; text-transform: uppercase; color: #fff;
+    padding: 7px 16px 6px; border: 3px solid var(--ink); border-radius: 999px; }
+  .card { background: #fff; border: 4px solid var(--ink); border-radius: 28px; box-shadow: 8px 8px 0 var(--ink); }
+  .was { font: 700 27px "Inter"; color: #8a8f96; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+  .now { font: 700 76px/1 "Fredoka"; letter-spacing: -.01em; }
+  .now small { font-size: .5em; vertical-align: .75em; margin-right: 2px; }
+  .sticker { position: absolute; font: 700 25px/1 "Fredoka"; padding: 11px 16px 9px; border: 3.5px solid var(--ink); border-radius: 14px;
+    background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); white-space: nowrap; }
+  .foot { position: absolute; left: 70px; right: 70px; bottom: 82px; display: flex; align-items: center; justify-content: space-between; z-index: 6; }
+  .foot .site { font: 800 27px "Inter"; }
+  .foot .site b { color: var(--green); }
+  .btn { font: 700 33px "Fredoka"; color: #fff; background: var(--red); border: 4px solid var(--ink); border-radius: 999px; padding: 12px 34px 12px;
+    box-shadow: 6px 6px 0 var(--ink); }
+  .fine { position: absolute; left: 0; right: 0; bottom: 38px; text-align: center; font: 500 18px "Inter"; letter-spacing: .03em; color: #4a4f57; z-index: 6; }
+  img.prod { position: absolute; filter: drop-shadow(8px 10px 0 rgba(17,17,17,.18)); }
+  .hat { position: absolute; z-index: 4; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ---------- hand-drawn doodles ---------- */
+const star = (fill = "#f9d64a") => `<svg viewBox="-12 -12 124 124"><path d="M50 4 63 37l35 2-27 21 10 34-31-19-30 19 10-34L3 39l35-2z" fill="${fill}" stroke="#111" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M41 52q9-8 18 0q-9 7-18 0z" fill="none" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="-4" cy="20" r="3.6" fill="#111"/><circle cx="104" cy="70" r="3.6" fill="#111"/><circle cx="20" cy="106" r="3" fill="#111"/><circle cx="92" cy="6" r="3" fill="#111"/></svg>`;
+const gift = (box, ribbon, w) => `<svg viewBox="0 0 120 120" width="${w}"><rect x="10" y="44" width="100" height="70" rx="5" fill="${box}" stroke="#111" stroke-width="5"/>
+  <rect x="4" y="30" width="112" height="22" rx="5" fill="${box}" stroke="#111" stroke-width="5"/>
+  <rect x="50" y="30" width="20" height="84" fill="${ribbon}" stroke="#111" stroke-width="5"/>
+  <path d="M60 30C44 6 22 12 30 24s30 6 30 6zM60 30C76 6 98 12 90 24s-30 6-30 6z" fill="${ribbon}" stroke="#111" stroke-width="5" stroke-linejoin="round"/></svg>`;
+const bauble = (c, w) => `<svg viewBox="0 0 60 76" width="${w}"><path d="M30 2v12" stroke="#111" stroke-width="3"/><rect x="21" y="12" width="18" height="10" rx="2" fill="#f9d64a" stroke="#111" stroke-width="4"/>
+  <circle cx="30" cy="47" r="25" fill="${c}" stroke="#111" stroke-width="5"/><path d="M18 40q6-10 16-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/></svg>`;
+const candy = (w) => `<svg viewBox="0 0 60 150" width="${w}"><defs><pattern id="cs" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="18" height="18" fill="#fff"/><rect width="9" height="18" fill="#d9302c"/></pattern></defs>
+  <path d="M20 146V44a20 20 0 0 1 40 0v6" fill="none" stroke="#111" stroke-width="22" stroke-linecap="round"/>
+  <path d="M20 146V44a20 20 0 0 1 40 0v6" fill="none" stroke="url(#cs)" stroke-width="13" stroke-linecap="round"/></svg>`;
+/* Santa cap. Its brim runs x 14..226 with the bottom edge at y 188, so it can be fitted to a pack's exact width. */
+const CAP = `<svg viewBox="0 0 260 200" overflow="visible">
+  <path d="M30 152C34 92 62 36 118 22c50-10 96 12 118 82l-14 4c-16-34-34-44-46-38 14 26 24 54 30 82z" fill="#d9302c" stroke="#111" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M176 70c14 26 24 54 30 82h-30c0-32-4-58-16-78z" fill="#a91f1c"/>
+  <path d="M236 104l-14 4c-16-34-34-44-46-38 20-16 46 2 60 34z" fill="#b8231f" stroke="#111" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M30 152C34 92 62 36 118 22c50-10 96 12 118 82l-14 4c-16-34-34-44-46-38 14 26 24 54 30 82z" fill="none" stroke="#111" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M56 128c4-36 22-66 52-84" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".38"/>
+  <g transform="translate(238 114)"><path d="M0-25c8-4 16 2 18 8 8 2 10 12 6 18 4 8-2 16-10 17-2 8-12 10-18 6-8 4-16-2-17-9-8-3-9-13-4-19-3-8 4-15 11-15 3-7 10-9 14-6z" fill="#fff" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-8 10c6 6 16 6 22-2" fill="none" stroke="#cfdbe6" stroke-width="6" stroke-linecap="round"/></g>
+  <path d="M38 142c14-4 20 3 32 0s20-5 32-1 20 4 32 0 20-4 32 0 20 4 32 0 20-3 32 0c10 4 12 12 12 22s-4 18-14 22c-12 3-20-3-32 0s-20 4-32 0-20-4-32 0-20 4-32 0-20-4-32 0-22 3-34-1c-10-4-14-12-14-21s6-18 14-21z" fill="#fff" stroke="#111" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M28 172c14 6 24 1 36 4s22 3 34 0 22-3 34 0 22 3 34 0 22-3 34 0 18 2 24-2" fill="none" stroke="#d4e0ea" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#dde7ef"><circle cx="62" cy="158" r="4"/><circle cx="118" cy="162" r="4"/><circle cx="176" cy="157" r="4"/><circle cx="92" cy="166" r="3"/><circle cx="150" cy="168" r="3"/><circle cx="204" cy="165" r="3"/></g>
+</svg>`;
+const AR = { "sachet-whey-choco.webp": 341 / 700, "sachet-yeast-vanilla.webp": 342 / 700, "creatine-fruit-fusion.webp": 791 / 900, "creatine.webp": 791 / 900, "whey-box.webp": 757 / 900, "yeast-box.webp": 757 / 900 };
+/* A product photo placed by its top-left corner and height. The cap, if any, is fitted to the pack's top edge and turns with it. */
+function pack(src, { x, y, h, rot = 0, z = 3, cap, shadow = true }) {
+  const w = h * AR[src];
+  let capHtml = "";
+  if (cap) {
+    const brimW = w * (cap.scale || 1.1), k = brimW / 212;
+    const left = (w - brimW) / 2 - 14 * k, top = cap.cover * h - 188 * k;
+    capHtml = `<div style="position:absolute;left:${left}px;top:${top}px;width:${260 * k}px;transform-origin:${120 * k}px ${188 * k}px;transform:rotate(${cap.tilt || 0}deg);filter:drop-shadow(0 ${5 * k}px ${4 * k}px rgba(0,0,0,.28))">${CAP}</div>`;
+  }
+  return `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${z};transform-origin:50% 100%;transform:rotate(${rot}deg)">
+    <img src="${src}" style="width:100%;height:100%;display:block;${shadow ? "filter:drop-shadow(8px 10px 0 rgba(17,17,17,.16))" : ""}">${capHtml}</div>`;
+}
+const holly = (w) => `<svg viewBox="0 0 120 80" width="${w}"><path d="M60 40C46 20 24 28 6 22c10 10 2 20 14 26 6 4 18-2 22 8 6-10 12-12 18-16z" fill="#2f8a4a" stroke="#111" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M60 40c14-20 36-12 54-18-10 10-2 20-14 26-6 4-18-2-22 8-6-10-12-12-18-16z" fill="#2f8a4a" stroke="#111" stroke-width="4.5" stroke-linejoin="round"/>
+  <circle cx="54" cy="46" r="9" fill="#d9302c" stroke="#111" stroke-width="4"/><circle cx="68" cy="48" r="9" fill="#d9302c" stroke="#111" stroke-width="4"/><circle cx="61" cy="34" r="9" fill="#d9302c" stroke="#111" stroke-width="4"/></svg>`;
+const flake = (w, c = "#fff") => `<svg viewBox="0 0 40 40" width="${w}"><g stroke="${c}" stroke-width="3.4" stroke-linecap="round" fill="none"><path d="M20 3v34M5 11.5l30 17M5 28.5l30-17M15 6l5 4 5-4M15 34l5-4 5 4"/></g></svg>`;
+const place = (svg, x, y, w, rot = 0, z = 3) => `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;transform:rotate(${rot}deg);z-index:${z}">${svg}</div>`;
+const R = (n) => "<small>₹</small>" + n.toLocaleString("en-IN");
+const W = (n) => "₹" + n.toLocaleString("en-IN");
+
+const foot = (dark) => `<div class="foot"><div class="site" style="color:${dark ? "#fff" : "#111"}">onlygodsnutrition.com · <b style="${dark ? "color:#f9d64a" : ""}">@og_nutrition.in</b></div><div class="btn">Shop the sale →</div></div>
+  <div class="fine" style="${dark ? "color:rgba(255,255,255,.75)" : ""}">24g protein per sachet · 28 sachets a box · 100% prepaid · Delivered across India · While stocks last</div>`;
+
+const hills = (top, fill1, fill2) => `<svg class="abs" style="left:0;right:0;top:${top}px;width:100%;height:${1350 - top}px;z-index:1" viewBox="0 0 1036 600" preserveAspectRatio="none">
+  <path d="M0 70C140 10 300 0 470 60S820 120 1036 30V600H0z" fill="${fill1}" stroke="#111" stroke-width="5"/>
+  <path d="M0 180C200 130 420 200 640 160S900 120 1036 150V600H0z" fill="${fill2}" stroke="#111" stroke-width="5"/></svg>`;
+
+/* =============== 1 · TWICE THE JOY (Buy 2) =============== */
+function twice() {
+  const card = (o) => `<div class="card" style="position:relative;padding:26px 14px 22px;text-align:center">
+    <span class="pill" style="background:${o.c}">${o.label}</span>
+    <div style="font:600 25px Inter;margin-top:12px">${o.sub}</div>
+    <div class="was" style="margin-top:6px">${W(o.was)}</div>
+    <div class="now" style="margin-top:4px">${R(o.now)}</div>
+    <div class="sticker" style="top:-26px;right:-16px;transform:rotate(8deg);background:${o.st || "#f9d64a"}">Save ${W(o.was - o.now)}</div></div>`;
+  return `<div class="frame" style="background:var(--cream)">
+    <div class="abs" style="inset:0;border:22px solid transparent;border-radius:52px;background:repeating-linear-gradient(45deg,#d9302c 0 22px,#fff 22px 44px) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;z-index:7"></div>
+    <img class="logo" src="logo-dark.png" style="top:64px;left:70px">
+    ${place(star(), 900, 66, 92, 12)}${place(star("#f7931e"), 70, 430, 64, -10)}${place(star(), 920, 420, 74, 18)}
+    ${place(holly(150), 60, 150, 150, -14)}
+    <div class="abs script" style="left:0;right:0;top:118px;text-align:center;font-size:104px;transform:rotate(-4deg)">Twice the Joy</div>
+    <div class="abs head" style="left:0;right:0;top:238px;text-align:center;font-size:128px;color:var(--green)">Buy 2,<br>Save More</div>
+    ${hills(600, "#ffffff", "#eef4f8")}
+    ${(() => {
+      // one product group above each price card (card centres at x 203, 512, 821; cards start at y 860)
+      const base = 836, cx = [203, 512, 821];
+      const pair = (src, c) => pack(src, { x: c - 146, y: base - 52 - 226, h: 226, rot: -6, z: 3 }) + pack(src, { x: c - 64, y: base - 250, h: 250, rot: 3, z: 4 });
+      return pair("whey-box.webp", cx[0]) + pair("yeast-box.webp", cx[1]) +
+        pack("creatine.webp", { x: cx[2] - 140, y: base - 14 - 150, h: 150, rot: -5, z: 3 }) +
+        pack("creatine-fruit-fusion.webp", { x: cx[2] - 50, y: base - 176, h: 176, rot: 4, z: 4, cap: { cover: 0.16, scale: 1.04, tilt: 6 } });
+    })()}
+    <div class="abs" style="left:66px;right:66px;top:860px;display:grid;grid-template-columns:repeat(3,1fr);gap:34px;z-index:5">
+      ${card({ label: "Buy 2 Whey", c: "#f7931e", sub: "56 sachets", was: 7998, now: 6999 })}
+      ${card({ label: "Buy 2 Yeast", c: "#6aa12b", sub: "56 sachets", was: 5998, now: 4999 })}
+      ${card({ label: "Buy 2 Creatine", c: "#d9302c", sub: "2 × 120g tubs", was: 1998, now: 1399, st: "#9fe0ff" })}
+    </div>
+    ${foot(false)}</div>`;
+}
+
+/* =============== 2 · UNWRAP THE COMBO =============== */
+function unwrap() {
+  const combo = (o) => `<div class="card" style="position:relative;padding:24px 26px 22px">
+    <div style="display:flex;align-items:center;gap:12px"><span class="pill" style="background:var(--red)">Combo</span><span style="font:700 20px Inter;color:#0f5a32">Creatine on the house</span></div>
+    <div style="font:700 44px/1.05 Fredoka;margin-top:14px;color:#0f5a32">${o.name}</div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:14px">
+      <div class="was">${W(o.was)}</div><div class="now" style="font-size:70px">${R(o.now)}</div></div>
+    <div class="sticker" style="top:-24px;right:-14px;transform:rotate(7deg)">${W(o.was - o.now)} OFF</div></div>`;
+  let flakes = "";
+  let s = 11; const rnd = (a, b) => { s = (s * 1664525 + 1013904223) >>> 0; return a + (s / 4294967296) * (b - a); };
+  for (let i = 0; i < 26; i++) { const x = rnd(30, 980), y = rnd(30, 560); if (x < 260 && y < 140) continue; flakes += place(flake(rnd(16, 34), "rgba(255,255,255,.55)"), x, y, 34, rnd(0, 40), 1); }
+  return `<div class="frame" style="background:radial-gradient(900px 640px at 50% 34%,#16743f 0%,#0f5a32 55%,#0a4425 100%)">
+    ${flakes}
+    <img class="logo" src="logo-white.png">
+    ${place(star(), 880, 70, 96, 10)}${place(star("#f7931e"), 120, 300, 64, -12)}${place(star(), 900, 330, 66, 16)}
+    <div class="abs script" style="left:0;right:0;top:120px;text-align:center;font-size:100px;color:#f9d64a;transform:rotate(-4deg)">Santa's Pick</div>
+    <div class="abs head" style="left:0;right:0;top:220px;text-align:center;font-size:122px;color:#fff;text-shadow:6px 6px 0 #111">Unwrap the<br>Combo</div>
+
+    <!-- open gift with products popping out -->
+    <svg class="abs" style="left:260px;top:484px;z-index:2" width="520" height="360" viewBox="0 0 520 360">
+      <g stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M60 70l-30-30M40 140H0M110 30 96-4M460 70l30-30M480 140h40M410 30l14-34"/></g>
+    </svg>
+    ${pack("whey-box.webp", { x: 318, y: 520, h: 260, rot: -12, z: 3 })}
+    ${pack("yeast-box.webp", { x: 548, y: 532, h: 248, rot: 11, z: 3 })}
+    ${pack("creatine-fruit-fusion.webp", { x: 474, y: 566, h: 152, rot: 0, z: 4, cap: { cover: 0.16, scale: 1.04, tilt: -6 } })}
+    <svg class="abs" style="left:300px;top:664px;z-index:5" width="480" height="200" viewBox="0 0 480 200">
+      <rect x="20" y="40" width="440" height="152" rx="10" fill="#d9302c" stroke="#111" stroke-width="6"/>
+      <rect x="205" y="40" width="70" height="152" fill="#f9d64a" stroke="#111" stroke-width="6"/>
+      <path d="M26 64h428" stroke="#111" stroke-width="6" opacity=".16"/>
+      <circle cx="80" cy="150" r="8" fill="#fff" opacity=".6"/><circle cx="140" cy="166" r="6" fill="#fff" opacity=".6"/><circle cx="380" cy="130" r="8" fill="#fff" opacity=".6"/><circle cx="330" cy="170" r="6" fill="#fff" opacity=".6"/>
+    </svg>
+    <!-- the lid, popped off to the left, with its bow -->
+    <svg class="abs" style="left:96px;top:596px;z-index:5;transform:rotate(-20deg)" width="270" height="150" viewBox="0 0 270 150">
+      <path d="M135 62C112 18 72 22 80 44s55 18 55 18zM135 62C158 18 198 22 190 44s-55 18-55 18z" fill="#f9d64a" stroke="#111" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M135 62l-26 26M135 62l26 26" stroke="#111" stroke-width="6" stroke-linecap="round"/>
+      <rect x="6" y="64" width="258" height="58" rx="9" fill="#d9302c" stroke="#111" stroke-width="6"/>
+      <rect x="112" y="64" width="46" height="58" fill="#f9d64a" stroke="#111" stroke-width="6"/>
+      <circle cx="135" cy="62" r="12" fill="#f9d64a" stroke="#111" stroke-width="6"/></svg>
+    ${place(gift("#4fc3b8", "#fff", 110), 820, 760, 110, 8, 4)}${place(bauble("#f9d64a", 64), 120, 780, 64, -10, 4)}${place(bauble("#4fa3e0", 52), 200, 820, 52, 8, 4)}
+
+    <div class="abs" style="left:66px;right:66px;top:892px;display:grid;grid-template-columns:1fr 1fr;gap:34px;z-index:6">
+      ${combo({ name: "Whey + Creatine", was: 4998, now: 3999 })}
+      ${combo({ name: "Yeast + Creatine", was: 3998, now: 2999 })}
+    </div>
+    ${foot(true)}</div>`;
+}
+
+/* =============== 3 · SANTA'S PRICE LIST =============== */
+function list() {
+  const row = (name, was, now) => `<div style="display:flex;align-items:center;gap:14px;height:52px;border-bottom:2.5px dashed #c9d6e2">
+    <svg width="30" height="30" viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="6" fill="#fff" stroke="#111" stroke-width="3.5"/><path d="M7 15l6 6 12-14" fill="none" stroke="#d9302c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div style="flex:1;font:600 29px Fredoka">${name}</div>
+    <div class="was" style="font-size:23px">${W(was)}</div>
+    <div style="font:700 40px Fredoka;width:150px;text-align:right">${W(now)}</div></div>`;
+  const sec = (t, c) => `<div style="margin:18px 0 4px"><span class="pill" style="background:${c};font-size:16px">${t}</span></div>`;
+  return `<div class="frame" style="background:linear-gradient(#8cc2ea 0%,#b9dbf3 46%,#e8f3fb 70%)">
+    <img class="logo" src="logo-dark.png">
+    ${place(star(), 890, 60, 90, 12)}${place(star("#f7931e"), 80, 360, 60, -10)}${place(star(), 960, 330, 56, 20)}${place(star("#f7931e"), 300, 52, 52, 8)}
+    <div class="abs script" style="left:0;right:0;top:110px;text-align:center;font-size:100px;transform:rotate(-4deg)">Naughty or Nice,</div>
+    <div class="abs head" style="left:0;right:0;top:224px;text-align:center;font-size:136px;color:var(--green)">Everyone Saves</div>
+    ${hills(720, "#ffffff", "#f1f6fa")}
+
+    <div class="abs card" style="left:58px;top:400px;width:650px;padding:26px 32px 24px;transform:rotate(-1.6deg);z-index:4;
+      background:#fffdf7">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font:700 44px Fredoka;color:#d9302c">Santa's Price List</div>${holly(90)}</div>
+      ${sec("Buy 1", "#f7931e")}
+      ${row("Whey", 3999, 3799)}${row("Yeast Protein", 2999, 2799)}${row("Creatine", 999, 799)}
+      ${sec("Buy 2", "#6aa12b")}
+      ${row("2 × Whey", 7998, 6999)}${row("2 × Yeast Protein", 5998, 4999)}${row("2 × Creatine", 1998, 1399)}
+      ${sec("Combos", "#d9302c")}
+      ${row("Whey + Creatine", 4998, 3999)}${row("Yeast + Creatine", 3998, 2999)}
+    </div>
+    <div class="sticker" style="left:560px;top:372px;transform:rotate(9deg);z-index:6;font-size:24px">Up to ₹999 off</div>
+
+    ${pack("sachet-yeast-vanilla.webp", { x: 826, y: 586, h: 262, rot: 9, z: 2 })}
+    ${pack("sachet-whey-choco.webp", { x: 762, y: 500, h: 340, rot: 4, z: 3, cap: { cover: 0.115, tilt: -5 } })}
+    ${pack("whey-box.webp", { x: 752, y: 852, h: 190, rot: -4, z: 4 })}
+    ${pack("creatine-fruit-fusion.webp", { x: 880, y: 932, h: 116, rot: 4, z: 5 })}
+    ${foot(false)}</div>`;
+}
+
+const id = new URLSearchParams(location.search).get("p") || "twice";
+function captest() {
+  return `<div class="frame" style="background:#8cc2ea">${pack("sachet-whey-choco.webp", { x: 80, y: 260, h: 520, rot: 8, cap: { cover: 0.115, tilt: -6 } })}
+    ${pack("creatine-fruit-fusion.webp", { x: 520, y: 420, h: 380, rot: -4, cap: { cover: 0.16, scale: 1.04, tilt: 5 } })}
+    ${pack("sachet-yeast-vanilla.webp", { x: 200, y: 880, h: 300, rot: -10, cap: { cover: 0.115, tilt: 4 } })}
+    ${pack("creatine.webp", { x: 620, y: 960, h: 200, rot: 6, cap: { cover: 0.16, scale: 1.04, tilt: -5 } })}</div>`;
+}
+document.getElementById("root").innerHTML = ({ twice, unwrap, list, captest })[id]();
+</script>
+</body>
+</html>

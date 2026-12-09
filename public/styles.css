@@ -750,6 +750,13 @@ body.is-pdp .scroll-cue { display: none; }
 .pdp-thumb { flex: 0 0 76px; width: 76px; height: 76px; display: block; overflow: hidden; border-radius: 14px; border: 1.5px solid var(--line-2); background: #fff; padding: 7px; transition: border-color 0.2s, box-shadow 0.2s; }
 /* Tall sachets and square photos both sit fully inside the box. */
 .pdp-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Nutrition facts: a full printed page, so it fills the stage and opens at full size. */
+.pdp-stage.doc img { position: absolute; top: 3%; left: 3%; width: 94%; height: calc(97% - 64px); max-width: none; max-height: none; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(40, 20, 0, 0.18)); cursor: zoom-in; }
+.pdp-stage.doc img.swapping { transform: none; }
+.pdp-zoom { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; padding: 8px 14px; border-radius: 999px; border: 2px solid #111; background: #fff; font-size: 13px; font-weight: 800; box-shadow: 3px 3px 0 #111; }
+.pdp-zoom:hover { background: var(--fire); }
+.pdp-thumb.doc { padding: 0; }
+.pdp-thumb.doc img { object-fit: cover; object-position: top center; }
 .pdp-thumb:hover { border-color: #111; }
 .pdp-thumb.on { border-color: #111; box-shadow: inset 0 0 0 1px #111; background: color-mix(in srgb, var(--accent) 22%, #fff); }
 
