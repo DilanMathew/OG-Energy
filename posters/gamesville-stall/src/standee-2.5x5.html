@@ -8,12 +8,13 @@
   /* 1200 x 2400 CSS px = 2.5 ft wide x 5 ft tall at 40 px per inch. Export at 4x for 160 dpi print.
      Steam is pre-rendered (?steam=back / ?steam=front) to steam-back.png / steam-front.png, because
      SVG turbulence is too slow to compute at print size. */
-  :root { --fire: #f7931e; --fire-2: #ffb347; --acc: #ffb347; --acc-em: #f7931e; }
+  :root { --fire: #f7931e; --fire-2: #ffb347; --acc: #ffb347; --acc-em: #f7931e;
+    --g1: 255,120,20; --g2: 255,90,10; --g3: 255,235,200; --g4: 255,170,80; --g5: 247,147,30; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1200px; height: 2400px; overflow: hidden; background: #000; }
   body { font-family: "Inter", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
   .b { position: relative; width: 1200px; height: 2400px; overflow: hidden;
-    background: radial-gradient(760px 900px at 600px 1080px, #6a1d06 0%, #c2440a 32%, #6e1f05 52%, #200802 74%, #050101 100%); }
+    background: radial-gradient(760px 900px at 600px 1080px, var(--bg0, #6a1d06) 0%, var(--bg1, #c2440a) 32%, var(--bg2, #6e1f05) 52%, var(--bg3, #200802) 74%, var(--bg4, #050101) 100%); }
   .abs { position: absolute; }
   canvas, svg.fx, img.fx { position: absolute; inset: 0; width: 1200px; height: 2400px; }
 
@@ -23,13 +24,13 @@
   .head h2 { font: 800 38px "Inter"; letter-spacing: .3em; text-transform: uppercase; color: var(--acc); margin-top: 10px; }
 
   .hero { left: 236px; top: 700px; height: 860px; z-index: 4;
-    filter: drop-shadow(0 0 5px rgba(255,235,200,.9)) drop-shadow(0 0 40px rgba(255,120,20,.9)) drop-shadow(0 0 130px rgba(255,90,10,.8)) drop-shadow(0 50px 40px rgba(0,0,0,.7)); }
+    filter: drop-shadow(0 0 5px rgba(var(--g3),.9)) drop-shadow(0 0 40px rgba(var(--g1),.9)) drop-shadow(0 0 130px rgba(var(--g2),.8)) drop-shadow(0 50px 40px rgba(0,0,0,.7)); }
 
   .bub { position: absolute; z-index: 7; width: 224px; height: 224px; border-radius: 50%; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center;
-    background: radial-gradient(circle at 35% 30%, rgba(70,30,18,.94), rgba(20,8,5,.94) 70%);
-    border: 4px solid rgba(255,170,80,.75);
-    box-shadow: 0 0 0 8px rgba(247,147,30,.14), 0 0 50px rgba(255,120,30,.5), inset 0 0 34px rgba(255,140,50,.25); }
+    background: radial-gradient(circle at 35% 30%, var(--bb1, rgba(70,30,18,.94)), var(--bb2, rgba(20,8,5,.94)) 70%);
+    border: 4px solid rgba(var(--g4),.75);
+    box-shadow: 0 0 0 8px rgba(var(--g5),.14), 0 0 50px rgba(var(--g1),.5), inset 0 0 34px rgba(var(--g4),.25); }
   .bub b { font: 400 74px/1 "Anton"; letter-spacing: .01em; }
   .bub b small { font-size: .5em; margin-left: 3px; }
   .bub span { font: 800 19px/1.15 "Inter"; letter-spacing: .12em; text-transform: uppercase; color: var(--acc); margin-top: 8px; }
@@ -38,7 +39,7 @@
   .foot-l em { font-style: normal; color: var(--acc-em); }
   .tagline { left: 0; right: 0; top: 1920px; text-align: center; z-index: 8; font: 700 36px "Inter"; letter-spacing: .04em; color: rgba(255,255,255,.85); }
   .foot { left: 0; right: 0; justify-content: center; top: 2040px; z-index: 8; display: flex; align-items: center; gap: 44px; }
-  .foot .qr { width: 224px; height: 224px; flex: none; background: #fff; border-radius: 26px; padding: 20px; box-shadow: 0 0 50px rgba(255,120,30,.45); }
+  .foot .qr { width: 224px; height: 224px; flex: none; background: #fff; border-radius: 26px; padding: 20px; box-shadow: 0 0 50px rgba(var(--g1),.45); }
   .foot .qr img { width: 100%; height: 100%; display: block; }
   .foot .t b { display: block; font: 400 68px/1 "Anton"; text-transform: uppercase; letter-spacing: .02em; }
   .foot .t b em { font-style: normal; color: var(--acc-em); }
@@ -123,7 +124,7 @@ const P = {
     b: [["24", "g", "Protein<br>per sachet"], ["5.42", "g", "BCAA"], ["0", "g", "Added<br>sugar"],
         ["11.52", "g", "EAA"], ["134", "", "kcal<br>per sachet"], ["28", "", "Sachets<br>per box"]],
     fl: "Imported from <em>Europe</em>", tl: "Tear it. Shake it. Own your game." },
-  yeast: { img: "yeast-box.webp", acc: "#b5e36a", em: "#8dc63f", h1: "Dairy-free<br>power", h2: "OG Fermented Yeast Protein",
+  yeast: { heat: "green", img: "yeast-box.webp", acc: "#b5e36a", em: "#8dc63f", h1: "Dairy-free<br>power", h2: "OG Fermented Yeast Protein",
     b: [["24", "g", "Protein<br>per sachet"], ["5.19", "g", "BCAA"], ["0", "g", "Added<br>sugar"],
         ["11.49", "g", "EAA"], ["0", "g", "Cholesterol"], ["28", "", "Sachets<br>per box"]],
     fl: "Imported from <em>Europe</em>", tl: "Same 24g protein. Zero dairy." },
@@ -133,6 +134,15 @@ const P = {
     fl: "Fruit Fusion <em>&amp;</em> Orange", tl: "One 5g scoop in 200ml water." },
 };
 const C = P[new URLSearchParams(location.search).get("p") || "whey"];
+// heat palettes: orange (default) and green
+const HEAT = {
+  orange: { ray: "255,160,50", floor: "255,180,80", e0: "255,230,170", e1: "255,140,40", e2: "255,80,0" },
+  green: { ray: "170,240,80", floor: "180,240,110", e0: "235,255,200", e1: "150,225,60", e2: "90,180,0",
+    css: { "--g1": "130,215,40", "--g2": "100,195,20", "--g3": "225,255,200", "--g4": "175,230,100", "--g5": "141,198,63",
+      "--bg0": "#1c4708", "--bg1": "#56a015", "--bg2": "#214f08", "--bg3": "#0b1e03", "--bg4": "#020501", "--bb1": "rgba(26,58,14,.94)", "--bb2": "rgba(6,16,4,.94)" } },
+};
+const H = HEAT[C.heat || "orange"];
+for (const [k, v] of Object.entries(H.css || {})) document.documentElement.style.setProperty(k, v);
 document.documentElement.style.setProperty("--acc", C.acc);
 document.documentElement.style.setProperty("--acc-em", C.em);
 const hero = document.getElementById("hero");
@@ -167,11 +177,11 @@ bg.globalCompositeOperation = "lighter";
 for (let i = 0; i < 16; i++) {
   const a = rnd(0, Math.PI * 2), w = rnd(.04, .12);
   const g = bg.createRadialGradient(600, 1080, 0, 600, 1080, 1500);
-  g.addColorStop(0, "rgba(255,170,60,.15)"); g.addColorStop(1, "rgba(255,120,30,0)");
+  g.addColorStop(0, `rgba(${H.ray},.15)`); g.addColorStop(1, `rgba(${H.ray},0)`);
   bg.fillStyle = g; bg.beginPath(); bg.moveTo(600, 1080); bg.arc(600, 1080, 1500, a, a + w); bg.closePath(); bg.fill();
 }
 const fl = bg.createRadialGradient(600, 1560, 0, 600, 1560, 620);
-fl.addColorStop(0, "rgba(255,190,90,.5)"); fl.addColorStop(1, "rgba(255,120,20,0)");
+fl.addColorStop(0, `rgba(${H.floor},.5)`); fl.addColorStop(1, `rgba(${H.floor},0)`);
 bg.fillStyle = fl; bg.fillRect(0, 0, 1200, 2400);
 
 // embers, gathered around the box and kept off it
@@ -183,7 +193,7 @@ for (let i = 0; i < 400 && true; i++) {
   if (x > 220 && x < 990 && y > 680 && y < 1560) continue;
   const r = rnd(1.2, 4.5);
   const g = fg.createRadialGradient(x, y, 0, x, y, r * 4);
-  g.addColorStop(0, `rgba(255,230,170,${rnd(.6, 1)})`); g.addColorStop(.3, "rgba(255,140,40,.6)"); g.addColorStop(1, "rgba(255,80,0,0)");
+  g.addColorStop(0, `rgba(${H.e0},${rnd(.6, 1)})`); g.addColorStop(.3, `rgba(${H.e1},.6)`); g.addColorStop(1, `rgba(${H.e2},0)`);
   fg.fillStyle = g; fg.beginPath(); fg.arc(x, y, r * 4, 0, 7); fg.fill();
 }
 </script>
