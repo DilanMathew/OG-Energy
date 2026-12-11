@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OG Whey · steam banner</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  /* 2400 x 1800 CSS px = 8 x 6 ft at 25 px per inch. Export at 4x for 100 dpi print. */
+  :root { --fire: #f7931e; --fire-2: #ffb347; --ink: #0b0605; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2400px; height: 1800px; overflow: hidden; background: #000; }
+  body { font-family: "Inter", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  .b { position: relative; width: 2400px; height: 1800px; overflow: hidden;
+    background: radial-gradient(1000px 860px at 1200px 960px, #6a1d06 0%, #c2440a 30%, #7a2306 50%, #260a03 72%, #070202 100%); }
+  .abs { position: absolute; }
+  canvas, svg.fx { position: absolute; inset: 0; width: 2400px; height: 1800px; }
+
+  .logo { left: 110px; top: 100px; height: 120px; z-index: 6; }
+  .head { left: 0; right: 0; top: 120px; text-align: center; z-index: 6; }
+  .head h1 { font: 400 150px/.95 "Anton"; text-transform: uppercase; letter-spacing: .01em; text-shadow: 0 8px 40px rgba(0,0,0,.6); }
+  .head h2 { font: 800 50px "Inter"; letter-spacing: .32em; text-transform: uppercase; color: var(--fire-2); margin-top: 14px;
+    text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+
+  .hero { left: 822px; top: 520px; height: 900px; z-index: 4;
+    filter: drop-shadow(0 0 6px rgba(255,235,200,.9)) drop-shadow(0 0 50px rgba(255,120,20,.9)) drop-shadow(0 0 160px rgba(255,90,10,.8)) drop-shadow(0 60px 50px rgba(0,0,0,.7)); }
+
+  .bub { position: absolute; z-index: 7; width: 300px; height: 300px; border-radius: 50%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(circle at 35% 30%, rgba(70,30,18,.92), rgba(20,8,5,.92) 70%);
+    border: 4px solid rgba(255,170,80,.75);
+    box-shadow: 0 0 0 10px rgba(247,147,30,.14), 0 0 60px rgba(255,120,30,.55), inset 0 0 40px rgba(255,140,50,.25); }
+  .bub b { font: 400 96px/1 "Anton"; letter-spacing: .01em; }
+  .bub b small { font-size: .5em; margin-left: 4px; }
+  .bub span { font: 800 26px/1.15 "Inter"; letter-spacing: .12em; text-transform: uppercase; color: var(--fire-2); margin-top: 10px; }
+
+  .foot { left: 0; right: 0; bottom: 0; height: 170px; z-index: 8; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 110px; background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.75) 40%); }
+  .foot .name { font: 400 70px/1 "Anton"; text-transform: uppercase; letter-spacing: .02em; }
+  .foot .name em { font-style: normal; color: var(--fire); }
+  .foot .meta { font: 700 34px/1.35 "Inter"; text-align: right; color: rgba(255,255,255,.9); }
+</style>
+</head>
+<body>
+<div class="b">
+  <canvas id="bg" width="2400" height="1800"></canvas>
+
+  <!-- steam layers: fractal noise turned into soft white alpha, masked to rise from the floor -->
+  <svg class="fx" viewBox="0 0 2400 1800" style="z-index:2">
+    <defs>
+      <filter id="steamA" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.0022 0.0055" numOctaves="5" seed="7" />
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .94  0 0 0 0 .88  0 0 0 3.4 -1.45" /><feGaussianBlur stdDeviation="5" />
+      </filter>
+      <filter id="steamB" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.004 0.009" numOctaves="5" seed="23" />
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .92  0 0 0 3.6 -1.7" /><feGaussianBlur stdDeviation="4" />
+      </filter>
+      <linearGradient id="riseA" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="1" /><stop offset=".35" stop-color="#fff" stop-opacity=".85" />
+        <stop offset=".7" stop-color="#fff" stop-opacity=".25" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+      <radialGradient id="hole" cx=".5" cy=".55" r=".5">
+        <stop offset="0" stop-color="#000" /><stop offset=".45" stop-color="#000" /><stop offset="1" stop-color="#fff" />
+      </radialGradient>
+      <mask id="mA"><rect width="2400" height="1800" fill="url(#riseA)" /></mask>
+      <mask id="mB"><rect width="2400" height="1800" fill="url(#riseA)" /><ellipse cx="1200" cy="760" rx="520" ry="560" fill="url(#hole)" style="mix-blend-mode:multiply" /></mask>
+    </defs>
+    <rect width="2400" height="1800" filter="url(#steamA)" mask="url(#mA)" opacity=".9" style="mix-blend-mode:screen" />
+    <rect width="2400" height="1800" filter="url(#steamB)" mask="url(#mB)" opacity=".75" style="mix-blend-mode:screen" />
+  </svg>
+
+  <img class="abs logo" src="logo-white.png" alt="OG">
+  <div class="abs head"><h1>Power in every sachet</h1><h2>OG Whey Protein</h2></div>
+
+  <img class="abs hero" src="whey-box.webp" alt="">
+
+  <!-- floor steam in front of the box -->
+  <svg class="fx" viewBox="0 0 2400 1800" style="z-index:5">
+    <defs>
+      <filter id="steamC" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.003 0.012" numOctaves="5" seed="41" />
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .92  0 0 0 3.6 -1.4" /><feGaussianBlur stdDeviation="4" />
+      </filter>
+      <linearGradient id="riseC" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="1" /><stop offset=".18" stop-color="#fff" stop-opacity=".9" />
+        <stop offset=".32" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+      <mask id="mC"><rect width="2400" height="1800" fill="url(#riseC)" /></mask>
+    </defs>
+    <rect width="2400" height="1800" filter="url(#steamC)" mask="url(#mC)" opacity=".95" />
+  </svg>
+
+  <canvas id="fg" width="2400" height="1800" style="z-index:6"></canvas>
+
+  <div class="bub" style="left:400px;top:520px"><b>24<small>g</small></b><span>Protein<br>per sachet</span></div>
+  <div class="bub" style="left:240px;top:880px"><b>5.42<small>g</small></b><span>BCAA</span></div>
+  <div class="bub" style="left:420px;top:1240px"><b>0<small>g</small></b><span>Added<br>sugar</span></div>
+  <div class="bub" style="left:1700px;top:520px"><b>11.52<small>g</small></b><span>EAA</span></div>
+  <div class="bub" style="left:1860px;top:880px"><b>134</b><span>kcal<br>per sachet</span></div>
+  <div class="bub" style="left:1680px;top:1240px"><b>28</b><span>Sachets<br>per box</span></div>
+
+  <div class="abs foot">
+    <div class="name">Imported from <em>Europe</em></div>
+    <div class="meta">onlygodsnutrition.com<br>@og_nutrition.in</div>
+  </div>
+</div>
+
+<script>
+let seed = 1234567;
+const rnd = (a, b) => { seed = (seed * 1664525 + 1013904223) >>> 0; return a + (seed / 4294967296) * (b - a); };
+
+// background: heat rays and a hot floor
+const bg = document.getElementById("bg").getContext("2d");
+bg.globalCompositeOperation = "lighter";
+for (let i = 0; i < 16; i++) {
+  const a = rnd(0, Math.PI * 2), w = rnd(.04, .12);
+  const g = bg.createRadialGradient(1200, 960, 0, 1200, 960, 1500);
+  g.addColorStop(0, "rgba(255,170,60,.16)"); g.addColorStop(1, "rgba(255,120,30,0)");
+  bg.fillStyle = g; bg.beginPath(); bg.moveTo(1200, 960);
+  bg.arc(1200, 960, 1500, a, a + w); bg.closePath(); bg.fill();
+}
+const fl = bg.createRadialGradient(1200, 1460, 0, 1200, 1460, 900);
+fl.addColorStop(0, "rgba(255,190,90,.55)"); fl.addColorStop(1, "rgba(255,120,20,0)");
+bg.fillStyle = fl; bg.fillRect(0, 1100, 2400, 700);
+
+// foreground: glowing embers rising
+const fg = document.getElementById("fg").getContext("2d");
+fg.globalCompositeOperation = "lighter";
+for (let i = 0; i < 260; i++) {
+  const x = rnd(0, 2400), y = rnd(250, 1700), r = rnd(1.5, 6) * (y / 1800 + .3);
+  if (x > 790 && x < 1610 && y > 490 && y < 1400) continue;
+  const g = fg.createRadialGradient(x, y, 0, x, y, r * 4);
+  g.addColorStop(0, `rgba(255,230,170,${rnd(.6, 1)})`); g.addColorStop(.3, "rgba(255,140,40,.6)"); g.addColorStop(1, "rgba(255,80,0,0)");
+  fg.fillStyle = g; fg.beginPath(); fg.arc(x, y, r * 4, 0, 7); fg.fill();
+}
+</script>
+</body>
+</html>

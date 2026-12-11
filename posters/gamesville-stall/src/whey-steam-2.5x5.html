@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OG Whey · steam banner 2.5 x 5 ft</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  /* 1200 x 2400 CSS px = 2.5 ft wide x 5 ft tall at 40 px per inch. Export at 4x for 160 dpi print.
+     Steam is pre-rendered (?steam=back / ?steam=front) to steam-back.png / steam-front.png, because
+     SVG turbulence is too slow to compute at print size. */
+  :root { --fire: #f7931e; --fire-2: #ffb347; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 2400px; overflow: hidden; background: #000; }
+  body { font-family: "Inter", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  .b { position: relative; width: 1200px; height: 2400px; overflow: hidden;
+    background: radial-gradient(760px 900px at 600px 1080px, #6a1d06 0%, #c2440a 32%, #6e1f05 52%, #200802 74%, #050101 100%); }
+  .abs { position: absolute; }
+  canvas, svg.fx, img.fx { position: absolute; inset: 0; width: 1200px; height: 2400px; }
+
+  .logo { left: 50%; transform: translateX(-50%); top: 90px; height: 120px; z-index: 8; }
+  .head { left: 0; right: 0; top: 270px; text-align: center; z-index: 8; }
+  .head h1 { font: 400 158px/.92 "Anton"; text-transform: uppercase; letter-spacing: .01em; text-shadow: 0 8px 40px rgba(0,0,0,.6); }
+  .head h2 { font: 800 38px "Inter"; letter-spacing: .3em; text-transform: uppercase; color: var(--fire-2); margin-top: 10px; }
+
+  .hero { left: 236px; top: 700px; height: 860px; z-index: 4;
+    filter: drop-shadow(0 0 5px rgba(255,235,200,.9)) drop-shadow(0 0 40px rgba(255,120,20,.9)) drop-shadow(0 0 130px rgba(255,90,10,.8)) drop-shadow(0 50px 40px rgba(0,0,0,.7)); }
+
+  .bub { position: absolute; z-index: 7; width: 224px; height: 224px; border-radius: 50%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(circle at 35% 30%, rgba(70,30,18,.94), rgba(20,8,5,.94) 70%);
+    border: 4px solid rgba(255,170,80,.75);
+    box-shadow: 0 0 0 8px rgba(247,147,30,.14), 0 0 50px rgba(255,120,30,.5), inset 0 0 34px rgba(255,140,50,.25); }
+  .bub b { font: 400 74px/1 "Anton"; letter-spacing: .01em; }
+  .bub b small { font-size: .5em; margin-left: 3px; }
+  .bub span { font: 800 19px/1.15 "Inter"; letter-spacing: .12em; text-transform: uppercase; color: var(--fire-2); margin-top: 8px; }
+
+  .foot-l { left: 0; right: 0; top: 1800px; text-align: center; z-index: 8; font: 400 96px/1 "Anton"; text-transform: uppercase; letter-spacing: .02em; }
+  .foot-l em { font-style: normal; color: var(--fire); }
+  .tagline { left: 0; right: 0; top: 1920px; text-align: center; z-index: 8; font: 700 36px "Inter"; letter-spacing: .04em; color: rgba(255,255,255,.85); }
+  .foot { left: 0; right: 0; justify-content: center; top: 2040px; z-index: 8; display: flex; align-items: center; gap: 44px; }
+  .foot .qr { width: 224px; height: 224px; flex: none; background: #fff; border-radius: 26px; padding: 20px; box-shadow: 0 0 50px rgba(255,120,30,.45); }
+  .foot .qr img { width: 100%; height: 100%; display: block; }
+  .foot .t b { display: block; font: 400 68px/1 "Anton"; text-transform: uppercase; letter-spacing: .02em; }
+  .foot .t b em { font-style: normal; color: var(--fire); }
+  .foot .t span { display: block; font: 700 32px/1.45 "Inter"; color: rgba(255,255,255,.9); margin-top: 14px; }
+
+  body.steam-only .b { background: transparent; }
+  body.steam-only .b > *:not(.steam) { display: none !important; }
+</style>
+</head>
+<body>
+<div class="b">
+  <canvas id="bg" width="1200" height="2400"></canvas>
+
+  <!-- back steam: hugs the box and rises behind it -->
+  <svg class="fx steam" id="steam-back" viewBox="0 0 1200 2400" style="z-index:2;display:none">
+    <defs>
+      <filter id="sA" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.008" numOctaves="5" seed="7" />
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .9  0 0 0 4.2 -1.5" /><feGaussianBlur stdDeviation="4" />
+      </filter>
+      <filter id="sB" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.013" numOctaves="5" seed="23" />
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .92  0 0 0 3.6 -1.6" /><feGaussianBlur stdDeviation="3" />
+      </filter>
+      <radialGradient id="gBase" cx="600" cy="1520" r="580" gradientUnits="userSpaceOnUse" gradientTransform="translate(600 1520) scale(1 .5) translate(-600 -1520)">
+        <stop offset="0" stop-color="#fff" /><stop offset=".55" stop-color="#fff" stop-opacity=".8" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="gPlume" cx="600" cy="1080" r="560" gradientUnits="userSpaceOnUse" gradientTransform="translate(600 1080) scale(1 1.12) translate(-600 -1080)">
+        <stop offset="0" stop-color="#fff" stop-opacity="1" /><stop offset=".72" stop-color="#fff" stop-opacity=".95" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </radialGradient>
+      <mask id="mBack"><rect width="1200" height="2400" fill="url(#gPlume)" /><rect width="1200" height="2400" fill="url(#gBase)" /></mask>
+    </defs>
+    <g mask="url(#mBack)">
+      <rect width="1200" height="2400" filter="url(#sA)" />
+      <rect width="1200" height="2400" filter="url(#sB)" />
+    </g>
+  </svg>
+  <img class="fx steam" id="img-back" src="steam-back.png" style="z-index:3" alt="">
+
+  <img class="abs logo" src="logo-white.png" alt="OG">
+  <div class="abs head"><h1>Power in every sachet</h1><h2>OG Whey Protein</h2></div>
+
+  <img class="abs hero" src="whey-box.webp" alt="">
+
+  <!-- front steam: low mist curling over the base of the box -->
+  <svg class="fx steam" id="steam-front" viewBox="0 0 1200 2400" style="z-index:5;display:none">
+    <defs>
+      <filter id="sC" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.004 0.016" numOctaves="5" seed="41" />
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .92  0 0 0 3.6 -1.3" /><feGaussianBlur stdDeviation="3" />
+      </filter>
+      <radialGradient id="gFront" cx="600" cy="1600" r="600" gradientUnits="userSpaceOnUse" gradientTransform="translate(600 1600) scale(1 .3) translate(-600 -1600)">
+        <stop offset="0" stop-color="#fff" /><stop offset=".5" stop-color="#fff" stop-opacity=".85" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </radialGradient>
+      <mask id="mFront"><rect width="1200" height="2400" fill="url(#gFront)" /></mask>
+    </defs>
+    <rect width="1200" height="2400" filter="url(#sC)" mask="url(#mFront)" />
+  </svg>
+  <img class="fx steam" id="img-front" src="steam-front.png" style="z-index:5" alt="">
+
+  <canvas id="fg" width="1200" height="2400" style="z-index:6"></canvas>
+
+  <div class="bub" style="left:46px;top:740px"><b>24<small>g</small></b><span>Protein<br>per sachet</span></div>
+  <div class="bub" style="left:26px;top:1020px"><b>5.42<small>g</small></b><span>BCAA</span></div>
+  <div class="bub" style="left:46px;top:1300px"><b>0<small>g</small></b><span>Added<br>sugar</span></div>
+  <div class="bub" style="left:930px;top:740px"><b>11.52<small>g</small></b><span>EAA</span></div>
+  <div class="bub" style="left:950px;top:1020px"><b>134</b><span>kcal<br>per sachet</span></div>
+  <div class="bub" style="left:930px;top:1300px"><b>28</b><span>Sachets<br>per box</span></div>
+
+  <div class="abs foot-l">Imported from <em>Europe</em></div>
+  <div class="abs tagline">Tear it. Shake it. Own your game.</div>
+  <div class="abs foot">
+    <div class="qr"><img src="qr-site.svg" alt=""></div>
+    <div class="t"><b>Scan to <em>order</em></b><span>onlygodsnutrition.com<br>@og_nutrition.in</span></div>
+  </div>
+</div>
+
+<script>
+const mode = new URLSearchParams(location.search).get("steam");
+if (mode) {
+  document.body.classList.add("steam-only");
+  document.documentElement.style.background = "transparent"; document.body.style.background = "transparent";
+  document.querySelectorAll("img.steam").forEach((e) => e.remove());
+  document.querySelectorAll("svg.steam").forEach((e) => { if (e.id !== "steam-" + mode) e.remove(); else e.style.display = ""; });
+}
+
+let seed = 1234567;
+const rnd = (a, b) => { seed = (seed * 1664525 + 1013904223) >>> 0; return a + (seed / 4294967296) * (b - a); };
+
+// heat rays and a hot floor
+const bg = document.getElementById("bg").getContext("2d");
+bg.globalCompositeOperation = "lighter";
+for (let i = 0; i < 16; i++) {
+  const a = rnd(0, Math.PI * 2), w = rnd(.04, .12);
+  const g = bg.createRadialGradient(600, 1080, 0, 600, 1080, 1500);
+  g.addColorStop(0, "rgba(255,170,60,.15)"); g.addColorStop(1, "rgba(255,120,30,0)");
+  bg.fillStyle = g; bg.beginPath(); bg.moveTo(600, 1080); bg.arc(600, 1080, 1500, a, a + w); bg.closePath(); bg.fill();
+}
+const fl = bg.createRadialGradient(600, 1560, 0, 600, 1560, 620);
+fl.addColorStop(0, "rgba(255,190,90,.5)"); fl.addColorStop(1, "rgba(255,120,20,0)");
+bg.fillStyle = fl; bg.fillRect(0, 0, 1200, 2400);
+
+// embers, gathered around the box and kept off it
+const fg = document.getElementById("fg").getContext("2d");
+fg.globalCompositeOperation = "lighter";
+for (let i = 0; i < 400 && true; i++) {
+  const a = rnd(0, Math.PI * 2), d = Math.pow(rnd(0, 1), .7) * 760;
+  const x = 600 + Math.cos(a) * d * .8, y = 1100 + Math.sin(a) * d * .95;
+  if (x > 220 && x < 990 && y > 680 && y < 1560) continue;
+  const r = rnd(1.2, 4.5);
+  const g = fg.createRadialGradient(x, y, 0, x, y, r * 4);
+  g.addColorStop(0, `rgba(255,230,170,${rnd(.6, 1)})`); g.addColorStop(.3, "rgba(255,140,40,.6)"); g.addColorStop(1, "rgba(255,80,0,0)");
+  fg.fillStyle = g; fg.beginPath(); fg.arc(x, y, r * 4, 0, 7); fg.fill();
+}
+</script>
+</body>
+</html>
