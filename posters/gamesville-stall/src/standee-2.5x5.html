@@ -79,7 +79,7 @@
       <rect width="1200" height="2400" filter="url(#sB)" />
     </g>
   </svg>
-  <img class="fx steam" id="img-back" src="steam-back.png" style="z-index:3;filter:var(--steamblur, none);mix-blend-mode:var(--steamblend, normal);opacity:var(--steamop, 1)" alt="">
+  <img class="fx steam" id="img-back" src="steam-back.png" style="z-index:3;opacity:var(--steamop, 1)" alt="">
 
   <div class="abs haze"></div>
 
@@ -102,7 +102,7 @@
     </defs>
     <rect width="1200" height="2400" filter="url(#sC)" mask="url(#mFront)" />
   </svg>
-  <img class="fx steam" id="img-front" src="steam-front.png" style="z-index:5;mix-blend-mode:var(--steamblend, normal);opacity:var(--steamop2, 1)" alt="">
+  <img class="fx steam" id="img-front" src="steam-front.png" style="z-index:5;opacity:var(--steamop2, 1)" alt="">
 
   <canvas id="fg" width="1200" height="2400" style="z-index:6"></canvas>
 
@@ -132,7 +132,7 @@ const P = {
     b: [["24", "g", "Protein<br>per sachet"], ["5.19", "g", "BCAA"], ["0", "g", "Added<br>sugar"],
         ["11.49", "g", "EAA"], ["0", "g", "Cholesterol"], ["28", "", "Sachets<br>per box"]],
     fl: "Imported from <em>Europe</em>", tl: "Same 24g protein. Zero dairy." },
-  creatine: { heat: "red", img: "creatine-fruit-fusion.webp", heroH: 720, acc: "#ff8a96", em: "#e23a4e", h1: "Strength in<br>every scoop", h2: "OG Creatine + Taurine",
+  creatine: { heat: "red", steamBack: "steam-back-soft.png", img: "creatine-fruit-fusion.webp", heroH: 720, acc: "#ff8a96", em: "#e23a4e", h1: "Strength in<br>every scoop", h2: "OG Creatine + Taurine",
     b: [["3", "g", "Creatine<br>monohydrate"], ["1", "g", "L-Taurine"], ["0", "", "kcal"],
         ["0", "g", "Sugar"], ["24", "", "Servings<br>per tub"], ["120", "g", "Tub"]],
     fl: "Fruit Fusion <em>&amp;</em> Orange", tl: "One 5g scoop in 200ml water." },
@@ -148,12 +148,13 @@ const HEAT = {
 HEAT.red = { ray: "255,90,100", floor: "255,120,130", e0: "255,220,215", e1: "255,70,85", e2: "200,0,20",
   css: { "--g1": "230,40,60", "--g2": "200,20,40", "--g3": "255,210,215", "--g4": "255,110,125", "--g5": "226,58,78",
     "--bg0": "#ff6676", "--bg1": "#e0233c", "--bg2": "#6e0a17", "--bg3": "#220407", "--bg4": "#050101",
-    "--haze1": "rgba(255,225,228,.5)", "--haze2": "rgba(255,140,150,.25)", "--steamblur": "blur(4px)", "--steamblend": "screen", "--steamop": ".42", "--steamop2": ".75",
+    "--haze1": "rgba(255,225,228,.5)", "--haze2": "rgba(255,140,150,.25)", "--steamop": ".42", "--steamop2": ".75",
     "--bb1": "rgba(64,14,20,.94)", "--bb2": "rgba(18,4,6,.94)" } };
 const H = HEAT[C.heat || "orange"];
 for (const [k, v] of Object.entries(H.css || {})) document.documentElement.style.setProperty(k, v);
 document.documentElement.style.setProperty("--acc", C.acc);
 document.documentElement.style.setProperty("--acc-em", C.em);
+if (C.steamBack && document.getElementById("img-back")) document.getElementById("img-back").src = C.steamBack;
 const hero = document.getElementById("hero");
 hero.src = C.img;
 if (C.heroH) { hero.style.height = C.heroH + "px"; hero.style.top = (1560 - C.heroH) + "px"; }
