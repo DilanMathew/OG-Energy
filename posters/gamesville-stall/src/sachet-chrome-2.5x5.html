@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OG Sachets · liquid chrome standee 2.5 x 5 ft</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  /* 1200 x 2400 CSS px = 2.5 ft wide x 5 ft tall at 40 px per inch. Export at 4x for 160 dpi print.
+     chrome-bg.png and chrome-front.png come from make_chrome.py. The front layer is the same metal,
+     cut along the liquid surface, so the bottoms of the sachets sit inside the pool. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 2400px; overflow: hidden; background: #c9ccd3; }
+  body { font-family: "Inter", sans-serif; color: #0b0d12; -webkit-font-smoothing: antialiased; }
+  .b { position: relative; width: 1200px; height: 2400px; overflow: hidden; }
+  .abs { position: absolute; }
+  .layer { position: absolute; left: 0; top: 0; width: 1200px; height: 2400px; }
+
+  .logo { left: 50%; transform: translateX(-50%); top: 110px; height: 130px; z-index: 8; }
+  .head { left: 0; right: 0; top: 300px; text-align: center; z-index: 8; }
+  .head h1 { font: 400 186px/.9 "Anton"; text-transform: uppercase; letter-spacing: .005em; color: #07080b;
+    text-shadow: 0 2px 0 rgba(255,255,255,.55), 0 14px 40px rgba(255,255,255,.5); }
+  .head h2 { font: 800 31px "Inter"; letter-spacing: .26em; text-transform: uppercase; margin-top: 28px; color: #15181f; }
+
+  .pool-shadow { left: 120px; top: 1380px; width: 960px; height: 200px; z-index: 2; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,.25) 55%, transparent); filter: blur(6px); }
+  .sachet { position: absolute; z-index: 3; transform-origin: 50% 100%;
+    filter: drop-shadow(0 24px 30px rgba(0,0,0,.45)) drop-shadow(0 0 2px rgba(0,0,0,.35)); }
+  /* four packs in a row, bases in the liquid at y 1482. Outer packs lean out a little, inner packs sit forward. */
+  .s1 { left: 70px;  top: 958px;  height: 555px; transform: rotate(-4deg); }
+  .s2 { left: 306px; top: 900px;  height: 616px; transform: rotate(-2deg); z-index: 4; }
+  .s3 { left: 594px; top: 900px;  height: 616px; transform: rotate(2deg); z-index: 4; }
+  .s4 { left: 860px; top: 958px;  height: 555px; transform: rotate(4deg); }
+  .front { z-index: 5; }
+
+  .tag { position: absolute; z-index: 7; background: #0b0d12; color: #fff; border-radius: 999px; padding: 14px 30px 15px;
+    text-align: center; box-shadow: 0 10px 26px rgba(0,0,0,.35); white-space: nowrap; }
+  .tag b { display: block; font: 900 21px/1.1 "Inter"; letter-spacing: .14em; text-transform: uppercase; }
+  .tag span { display: block; font: 600 19px/1.2 "Inter"; color: #c7cbd4; margin-top: 4px; letter-spacing: .04em; }
+  .tag::after { content: ""; position: absolute; left: 50%; width: 3px; background: #0b0d12; transform: translateX(-50%); }
+  .tag.up::after { bottom: 100%; height: 52px; }
+  .t-l { left: 188px; top: 1610px; }
+  .t-r { right: 118px; top: 1610px; }
+
+  .stats { left: 60px; right: 60px; top: 1776px; height: 196px; z-index: 8; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: linear-gradient(180deg, #14171e, #07080b); border-radius: 34px; box-shadow: 0 22px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18); }
+  .stats div { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; position: relative; }
+  .stats div + div::before { content: ""; position: absolute; left: 0; top: 40px; bottom: 40px; width: 2px; background: rgba(255,255,255,.16); }
+  .stats b { font: 400 78px/1 "Anton"; letter-spacing: .01em;
+    background: linear-gradient(180deg, #ffffff 0%, #d9dde4 45%, #8f96a3 55%, #f2f4f7 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stats b small { font-size: .5em; margin-left: 2px; }
+  .stats span { font: 800 17px/1.2 "Inter"; letter-spacing: .14em; text-transform: uppercase; color: #b9bfca; margin-top: 10px; text-align: center; }
+
+  .foot { left: 60px; right: 60px; top: 2040px; z-index: 8; display: flex; align-items: center; gap: 42px; }
+  .foot .qr { width: 250px; height: 250px; flex: none; background: #fff; border-radius: 28px; padding: 22px; box-shadow: 0 18px 44px rgba(0,0,0,.3); }
+  .foot .qr img { width: 100%; height: 100%; display: block; }
+  .foot .t b { display: block; font: 400 76px/1 "Anton"; text-transform: uppercase; letter-spacing: .02em; color: #07080b; }
+  .foot .t .l { display: block; font: 800 33px/1.4 "Inter"; color: #0b0d12; margin-top: 12px; }
+  .foot .t .m { display: block; font: 700 24px/1.4 "Inter"; color: #2a2f39; margin-top: 10px; letter-spacing: .1em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="b">
+  <img class="layer" src="chrome-bg.png" alt="" style="z-index:1" />
+  <div class="abs pool-shadow"></div>
+
+  <img class="logo abs" src="logo-dark.png" alt="OG" />
+  <div class="abs head">
+    <h1>24g protein.<br>One tear.</h1>
+    <h2>Imported from Europe. Tear, shake, go.</h2>
+  </div>
+
+  <img class="sachet s1" src="sachet-whey-choco.webp" alt="" />
+  <img class="sachet s2" src="sachet-whey-vanilla.webp" alt="" />
+  <img class="sachet s3" src="sachet-yeast-vanilla.webp" alt="" />
+  <img class="sachet s4" src="sachet-yeast-chocoberry.png" alt="" />
+  <img class="layer front" src="chrome-front.png" alt="" />
+
+  <div class="tag up t-l"><b>Whey Protein</b><span>Swiss Choco · Vanilla</span></div>
+  <div class="tag up t-r"><b>Fermented Yeast Protein</b><span>Dairy free · Vanilla · Choco Berry</span></div>
+
+  <div class="abs stats">
+    <div><b>24<small>g</small></b><span>Protein<br>per sachet</span></div>
+    <div><b>34<small>g</small></b><span>One sachet<br>one shake</span></div>
+    <div><b>0<small>g</small></b><span>Added<br>sugar</span></div>
+    <div><b>28</b><span>Sachets<br>per box</span></div>
+  </div>
+
+  <div class="abs foot">
+    <div class="qr"><img src="qr-site.svg" alt="QR" /></div>
+    <div class="t">
+      <b>Scan to order</b>
+      <span class="l">onlygodsnutrition.com<br>@og_nutrition.in</span>
+      <span class="m">Delivered across India</span>
+    </div>
+  </div>
+</div>
+<script>
+  // ?layer=sachets renders only the sachets on a transparent page, for the reflection pass in make_chrome_front.py
+  if (new URLSearchParams(location.search).get('layer') === 'sachets') {
+    document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
+    document.querySelectorAll('.b > *:not(.sachet)').forEach(e => e.style.display = 'none');
+    document.querySelectorAll('.sachet').forEach(e => e.style.filter = 'none');
+  }
+</script>
+</body>
+</html>
