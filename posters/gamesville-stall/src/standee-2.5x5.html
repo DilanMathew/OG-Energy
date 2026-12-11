@@ -18,6 +18,7 @@
   .abs { position: absolute; }
   .haze { left: 0; top: 0; width: 1200px; height: 2400px; z-index: 3; pointer-events: none;
     background: radial-gradient(520px 640px at 600px 1150px, var(--haze1, transparent) 0%, var(--haze2, transparent) 55%, transparent 80%); }
+  canvas.fxc { position: absolute; left: 0; top: 0; width: 1200px; height: 2400px; }
   canvas, svg.fx, img.fx { position: absolute; inset: 0; width: 1200px; height: 2400px; }
 
   .logo { left: 50%; transform: translateX(-50%); top: 90px; height: 120px; z-index: 8; }
@@ -105,6 +106,8 @@
   <img class="fx steam" id="img-front" src="steam-front.png" style="z-index:5;opacity:var(--steamop2, 1)" alt="">
 
   <canvas id="fg" width="1200" height="2400" style="z-index:6"></canvas>
+  <canvas id="bolts" class="fxc" style="z-index:3;display:none"></canvas>
+  <canvas id="ring" class="fxc" style="z-index:5;display:none"></canvas>
 
   <div class="bub" style="left:46px;top:740px"></div>
   <div class="bub" style="left:26px;top:1020px"></div>
@@ -132,7 +135,7 @@ const P = {
     b: [["24", "g", "Protein<br>per sachet"], ["5.19", "g", "BCAA"], ["0", "g", "Added<br>sugar"],
         ["11.49", "g", "EAA"], ["0", "g", "Cholesterol"], ["28", "", "Sachets<br>per box"]],
     fl: "Imported from <em>Europe</em>", tl: "Same 24g protein. Zero dairy." },
-  creatine: { heat: "red", steamBack: "steam-back-soft.png", img: "creatine-fruit-fusion.webp", heroH: 720, acc: "#ff8a96", em: "#e23a4e", h1: "Strength in<br>every scoop", h2: "OG Creatine + Taurine",
+  creatine: { heat: "red", fx: "lightning", fxImgs: [["lightning-bolts.png", 3], ["lightning-ring.png", 5]], img: "creatine-fruit-fusion.webp", heroH: 720, acc: "#ff8a96", em: "#e23a4e", h1: "Strength in<br>every scoop", h2: "OG Creatine + Taurine",
     b: [["3", "g", "Creatine<br>monohydrate"], ["1", "g", "L-Taurine"], ["0", "", "kcal"],
         ["0", "g", "Sugar"], ["24", "", "Servings<br>per tub"], ["120", "g", "Tub"]],
     fl: "Fruit Fusion <em>&amp;</em> Orange", tl: "One 5g scoop in 200ml water." },
@@ -205,6 +208,68 @@ for (let i = 0; i < 400 && true; i++) {
   const g = fg.createRadialGradient(x, y, 0, x, y, r * 4);
   g.addColorStop(0, `rgba(${H.e0},${rnd(.6, 1)})`); g.addColorStop(.3, `rgba(${H.e1},.6)`); g.addColorStop(1, `rgba(${H.e2},0)`);
   fg.fillStyle = g; fg.beginPath(); fg.arc(x, y, r * 4, 0, 7); fg.fill();
+}
+
+// ---- lightning effect (used instead of steam where C.fx === "lightning") ----
+const layer = new URLSearchParams(location.search).get("layer");
+if (C.fx === "lightning" && !mode && !layer && C.fxImgs) {
+  document.querySelectorAll("img.steam").forEach((e) => e.remove());
+  for (const [src, z] of C.fxImgs) {
+    const im = document.createElement("img"); im.src = src; im.className = "fx"; im.style.zIndex = z;
+    document.querySelector(".b").appendChild(im);
+  }
+} else if (C.fx === "lightning" && !mode) {
+  if (layer) {
+    document.documentElement.style.background = "transparent"; document.body.style.background = "transparent";
+    document.querySelector(".b").style.background = "transparent";
+    [...document.querySelector(".b").children].forEach((e) => { if (e.id !== layer) e.style.visibility = "hidden"; });
+  }
+  document.querySelectorAll("img.steam").forEach((e) => e.remove());
+  const dpr = window.devicePixelRatio || 1;
+  const prep = (id) => { const c = document.getElementById(id); c.style.display = ""; c.width = 1200 * dpr; c.height = 2400 * dpr;
+    const x = c.getContext("2d"); x.scale(dpr, dpr); x.lineCap = "round"; x.lineJoin = "round"; return x; };
+  let ls = 987654;
+  const lr = (a, b) => { ls = (ls * 1664525 + 1013904223) >>> 0; return a + (ls / 4294967296) * (b - a); };
+  const path = (x1, y1, x2, y2, d) => {
+    if (d < 3) return [[x1, y1], [x2, y2]];
+    const mx = (x1 + x2) / 2 + lr(-d, d), my = (y1 + y2) / 2 + lr(-d, d);
+    const a = path(x1, y1, mx, my, d / 2), b = path(mx, my, x2, y2, d / 2);
+    return a.concat(b.slice(1));
+  };
+  const stroke = (x, pts, w, col, blur, glow) => {
+    x.save(); x.strokeStyle = col; x.lineWidth = w; x.shadowColor = glow; x.shadowBlur = blur;
+    x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke(); x.restore();
+  };
+  const bolt = (x, x1, y1, x2, y2, size, depth = 0) => {
+    const len = Math.hypot(x2 - x1, y2 - y1), pts = path(x1, y1, x2, y2, len * .18);
+    stroke(x, pts, size * 5, "rgba(255,40,70,.35)", 40, "rgba(255,30,60,1)");
+    stroke(x, pts, size * 2.2, "rgba(255,110,130,.9)", 18, "rgba(255,60,90,1)");
+    stroke(x, pts, size, "rgba(255,245,245,1)", 6, "rgba(255,200,210,1)");
+    if (depth < 2) for (let i = 0; i < 3; i++) {
+      const [bx, by] = pts[Math.floor(lr(.2, .85) * pts.length)];
+      const ang = Math.atan2(y2 - y1, x2 - x1) + lr(-.9, .9), bl = len * lr(.18, .4);
+      bolt(x, bx, by, bx + Math.cos(ang) * bl, by + Math.sin(ang) * bl, size * .55, depth + 1);
+    }
+  };
+  const bx = prep("bolts");
+  const cx = 600, cy = 1180;
+  const targets = [[170, 720], [430, 690], [770, 690], [1030, 720], [70, 980], [1130, 1000], [90, 1640], [1110, 1640], [320, 1715], [880, 1715]];
+  targets.forEach(([tx, ty]) => {
+    const sx = cx + (tx - cx) * .32, sy = cy + (ty - cy) * .32;
+    bolt(bx, sx, sy, tx, ty, lr(2.4, 3.6));
+  });
+  // energy ring on the floor
+  const rx = prep("ring");
+  for (const [rrx, rry, a, w] of [[460, 78, .9, 5], [520, 92, .45, 3], [590, 108, .25, 2]]) {
+    rx.save(); rx.strokeStyle = `rgba(255,120,140,${a})`; rx.lineWidth = w; rx.shadowColor = "rgba(255,40,70,1)"; rx.shadowBlur = 30;
+    rx.beginPath(); rx.ellipse(600, 1565, rrx, rry, 0, 0, Math.PI); rx.stroke(); rx.restore();
+    bx.save(); bx.strokeStyle = `rgba(255,120,140,${a})`; bx.lineWidth = w; bx.shadowColor = "rgba(255,40,70,1)"; bx.shadowBlur = 30;
+    bx.beginPath(); bx.ellipse(600, 1565, rrx, rry, 0, Math.PI, Math.PI * 2); bx.stroke(); bx.restore();
+  }
+  const fg2 = rx.createRadialGradient(600, 1565, 0, 600, 1565, 460);
+  fg2.addColorStop(0, "rgba(255,90,110,.55)"); fg2.addColorStop(1, "rgba(255,40,70,0)");
+  rx.save(); rx.translate(600, 1565); rx.scale(1, .17); rx.translate(-600, -1565);
+  rx.fillStyle = fg2; rx.beginPath(); rx.arc(600, 1565, 460, 0, Math.PI * 2); rx.fill(); rx.restore();
 }
 </script>
 </body>
