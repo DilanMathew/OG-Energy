@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OG stall banner · Gamesville Tuticorin</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  /* 2400 x 1800 CSS px = 8 x 6 ft at 25 px per inch. Export at 4x for 100 dpi print. */
+  :root { --fire: #f7931e; --fire-2: #ffb347; --lime: #8dc63f; --ink: #0b1626; --red: #e23a4e; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2400px; height: 1800px; overflow: hidden; background: var(--ink); }
+  body { font-family: "Inter", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  .banner { position: relative; width: 2400px; height: 1800px; overflow: hidden;
+    background: radial-gradient(1200px 950px at 1700px 800px, #2a3f5e 0%, #13233b 45%, #081120 100%); }
+
+  /* energy streaks + grid */
+  .grid { position: absolute; inset: 0; opacity: .07;
+    background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 60px 60px; mask-image: radial-gradient(1300px 900px at 1700px 800px, #000 20%, transparent 75%); }
+  .streak { position: absolute; height: 26px; border-radius: 99px; transform: skewX(-24deg); }
+  .bolt { position: absolute; }
+
+  .abs { position: absolute; }
+  .logo { left: 110px; top: 120px; height: 160px; }
+  .pill { left: 110px; top: 268px; font: 800 30px "Inter"; letter-spacing: .22em; text-transform: uppercase; color: var(--ink);
+    background: var(--fire); padding: 14px 30px 13px; border-radius: 999px; display: flex; align-items: center; gap: 14px; }
+  .pill svg { width: 30px; height: 30px; }
+  h1 { position: absolute; left: 104px; top: 380px; font: 400 250px/.9 "Anton"; text-transform: uppercase; letter-spacing: .005em;
+    text-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  h1 em { font-style: normal; color: var(--fire); }
+  .sub { left: 112px; top: 880px; width: 960px; font: 600 46px/1.3 "Inter"; color: rgba(255,255,255,.86); }
+  .sub b { color: #fff; font-weight: 800; }
+  .chips { left: 110px; top: 1030px; display: flex; gap: 18px; }
+  .chip { font: 800 28px "Inter"; letter-spacing: .06em; text-transform: uppercase; padding: 14px 24px; border-radius: 16px;
+    border: 3px solid rgba(255,255,255,.35); background: rgba(255,255,255,.06); display: flex; align-items: center; gap: 12px; }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; background: var(--fire); display: block; }
+  .chip.g i { background: var(--lime); }
+
+  /* product stage */
+  .glow { left: 1207px; top: 228px; width: 1026px; height: 1026px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(247,147,30,.55) 0%, rgba(247,147,30,.18) 45%, transparent 70%); }
+  .ring { left: 1275px; top: 295px; width: 891px; height: 891px; border-radius: 50%; border: 4px solid rgba(255,255,255,.12); }
+  .stage img { position: absolute; filter: drop-shadow(0 34px 40px rgba(0,0,0,.6)); }
+  .floor { left: 1140px; top: 1170px; width: 1188px; height: 81px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
+
+  .labels { position: absolute; left: 1160px; width: 1136px; top: 1262px; display: flex; justify-content: space-between; z-index: 5; }
+  .tag { position: relative; background: #fff; color: var(--ink); border-radius: 22px; padding: 18px 28px 18px; text-align: center;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .tag .n { font: 800 23px "Inter"; letter-spacing: .14em; text-transform: uppercase; color: #4b5563; white-space: nowrap; }
+  .tag .t { font: 400 46px/1.1 "Anton"; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; margin-top: 4px; }
+  .tag .n { margin-top: 4px; }
+  .tag .p { display: flex; align-items: baseline; justify-content: center; gap: 12px; margin-top: 4px; }
+  .tag .was { font: 700 28px "Inter"; color: #6b7280; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+  .tag .now { font: 400 66px/1 "Anton"; }
+  .tag .now small { font-size: .55em; vertical-align: .6em; margin-right: 2px; }
+  .tag .bar { position: absolute; left: 22px; right: 22px; top: 0; height: 7px; border-radius: 0 0 6px 6px; }
+
+  /* order card */
+  .card { left: 110px; top: 1170px; width: 960px; background: #fff; color: var(--ink); border-radius: 36px; padding: 32px;
+    display: flex; gap: 38px; align-items: center; box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+  .card .h { font: 400 72px/1 "Anton"; text-transform: uppercase; letter-spacing: .02em; }
+  .card .h em { font-style: normal; color: var(--fire); }
+  .card .qr { flex: none; width: 300px; height: 300px; padding: 14px; border: 4px solid var(--ink); border-radius: 20px; }
+  .card .qr img { width: 100%; height: 100%; display: block; }
+  .card .url { margin-top: 10px; font: 800 34px "Inter"; letter-spacing: .01em; }
+  .card hr { border: 0; border-top: 3px dashed #d4d9e0; margin: 20px 0 6px; }
+  .card .rows { display: flex; flex-direction: column; gap: 2px; }
+  .card .row { display: flex; align-items: center; gap: 14px; text-align: left; margin-top: 14px; }
+  .card .row svg { width: 50px; height: 50px; flex: none; }
+  .card .row b { white-space: nowrap; display: block; font: 800 29px "Inter"; }
+  .card .row span { display: block; font: 600 20px "Inter"; color: #5b6573; letter-spacing: .04em; text-transform: uppercase; }
+  .pay { left: 1160px; top: 1470px; width: 1136px; font-size: 26px !important; text-align: center; font: 800 21px "Inter"; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+
+  /* bottom strip */
+  .strip { left: 0; right: 0; bottom: 0; height: 190px; background: var(--fire); color: var(--ink); display: flex; align-items: center;
+    justify-content: space-between; padding: 0 110px; }
+  .strip .l { font: 400 96px/1 "Anton"; text-transform: uppercase; letter-spacing: .03em; }
+  .strip .r { font: 700 38px/1.25 "Inter"; text-align: right; max-width: 1100px; }
+  .strip:before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; background: var(--lime); }
+</style>
+</head>
+<body>
+<div class="banner">
+  <div class="grid"></div>
+  <div class="streak" style="left:1900px;top:110px;width:380px;background:rgba(141,198,63,.18)"></div>
+  <div class="streak" style="left:2050px;top:166px;width:190px;background:rgba(247,147,30,.35)"></div>
+  <div class="streak" style="left:1150px;top:150px;width:240px;background:rgba(255,255,255,.07)"></div>
+
+  <img class="abs logo" src="logo-white.png" alt="OG">
+  <h1>Fuel your<br><em>game.</em></h1>
+  <div class="abs sub"><b>24g protein</b> in one sachet. Tear it, shake it, play on. Come say hi and try a shake.</div>
+  <div class="abs chips">
+    <div class="chip"><i></i>Imported from Europe</div>
+    <div class="chip g"><i></i>Dairy-free option</div>
+  </div>
+
+  <div class="abs glow"></div>
+  <div class="abs ring"></div>
+  <svg class="bolt" style="left:1950px;top:201px;width:162px;transform:rotate(14deg)" viewBox="0 0 40 64"><path d="M26 0 4 36h14L12 64 36 24H21z" fill="#f7931e"/></svg>
+  <svg class="bolt" style="left:1126px;top:403px;width:95px;transform:rotate(-12deg)" viewBox="0 0 40 64"><path d="M26 0 4 36h14L12 64 36 24H21z" fill="#8dc63f"/></svg>
+  <div class="abs floor"></div>
+  <div class="stage">
+    <img src="yeast-box.webp" style="left:1194px;top:539px;height:635px">
+    <img src="whey-box.webp" style="left:1531px;top:390px;height:797px;z-index:2">
+    <img src="creatine-fruit-fusion.webp" style="left:1869px;top:701px;height:486px;z-index:3">
+    <img src="sachet-whey-choco.webp" style="left:1477px;top:890px;height:324px;z-index:4;transform:rotate(-12deg)">
+    <img src="sachet-yeast-vanilla.webp" style="left:1160px;top:943px;height:270px;z-index:4;transform:rotate(8deg)">
+  </div>
+
+  <div class="labels">
+  <div class="tag"><div class="bar" style="background:var(--lime)"></div>
+    <div class="t">Yeast Protein</div><div class="n">Dairy free</div></div>
+  <div class="tag"><div class="bar" style="background:var(--fire)"></div>
+    <div class="t">Whey Protein</div><div class="n">24g per sachet</div></div>
+  <div class="tag"><div class="bar" style="background:var(--red)"></div>
+    <div class="t">Creatine + Taurine</div><div class="n">Strength &amp; focus</div></div>
+  </div>
+
+  <div class="abs card">
+    <div class="qr"><img src="qr-site.svg" alt=""></div>
+    <div class="info">
+      <div class="h">Scan to <em>order</em></div>
+      <div class="url">onlygodsnutrition.com</div>
+      <hr>
+      <div class="rows">
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="#0b1626" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.1" fill="#0b1626" stroke="none"/></svg><div><span>Instagram</span><b>@og_nutrition.in</b></div></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="#0b1626" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.8-2-1-1 1c-1.2-.5-2.2-1.5-2.7-2.7l1-1-1-2z" fill="#0b1626" stroke="none"/></svg><div><span>WhatsApp</span><b>+91 98421 21163</b></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="abs pay">Delivered across India</div>
+
+  <div class="abs strip"><div class="l">#KeepMoving</div><div class="r">Only Gods. For the people with endless desire,<br>never satisfied with the ordinary.</div></div>
+</div>
+</body>
+</html>
