@@ -16,6 +16,8 @@
   .b { position: relative; width: 1200px; height: 2400px; overflow: hidden;
     background: radial-gradient(760px 900px at 600px 1080px, var(--bg0, #6a1d06) 0%, var(--bg1, #c2440a) 32%, var(--bg2, #6e1f05) 52%, var(--bg3, #200802) 74%, var(--bg4, #050101) 100%); }
   .abs { position: absolute; }
+  .haze { left: 0; top: 0; width: 1200px; height: 2400px; z-index: 3; pointer-events: none;
+    background: radial-gradient(520px 640px at 600px 1150px, var(--haze1, transparent) 0%, var(--haze2, transparent) 55%, transparent 80%); }
   canvas, svg.fx, img.fx { position: absolute; inset: 0; width: 1200px; height: 2400px; }
 
   .logo { left: 50%; transform: translateX(-50%); top: 90px; height: 120px; z-index: 8; }
@@ -77,7 +79,9 @@
       <rect width="1200" height="2400" filter="url(#sB)" />
     </g>
   </svg>
-  <img class="fx steam" id="img-back" src="steam-back.png" style="z-index:3" alt="">
+  <img class="fx steam" id="img-back" src="steam-back.png" style="z-index:3;filter:var(--steamblur, none);mix-blend-mode:var(--steamblend, normal);opacity:var(--steamop, 1)" alt="">
+
+  <div class="abs haze"></div>
 
   <img class="abs logo" src="logo-white.png" alt="OG">
   <div class="abs head"><h1 id="h1"></h1><h2 id="h2"></h2></div>
@@ -98,7 +102,7 @@
     </defs>
     <rect width="1200" height="2400" filter="url(#sC)" mask="url(#mFront)" />
   </svg>
-  <img class="fx steam" id="img-front" src="steam-front.png" style="z-index:5" alt="">
+  <img class="fx steam" id="img-front" src="steam-front.png" style="z-index:5;mix-blend-mode:var(--steamblend, normal);opacity:var(--steamop2, 1)" alt="">
 
   <canvas id="fg" width="1200" height="2400" style="z-index:6"></canvas>
 
@@ -143,7 +147,8 @@ const HEAT = {
 };
 HEAT.red = { ray: "255,90,100", floor: "255,120,130", e0: "255,220,215", e1: "255,70,85", e2: "200,0,20",
   css: { "--g1": "230,40,60", "--g2": "200,20,40", "--g3": "255,210,215", "--g4": "255,110,125", "--g5": "226,58,78",
-    "--bg0": "#4a0710", "--bg1": "#b3132a", "--bg2": "#520812", "--bg3": "#1c0306", "--bg4": "#050101",
+    "--bg0": "#ff6676", "--bg1": "#e0233c", "--bg2": "#6e0a17", "--bg3": "#220407", "--bg4": "#050101",
+    "--haze1": "rgba(255,225,228,.5)", "--haze2": "rgba(255,140,150,.25)", "--steamblur": "blur(4px)", "--steamblend": "screen", "--steamop": ".42", "--steamop2": ".75",
     "--bb1": "rgba(64,14,20,.94)", "--bb2": "rgba(18,4,6,.94)" } };
 const H = HEAT[C.heat || "orange"];
 for (const [k, v] of Object.entries(H.css || {})) document.documentElement.style.setProperty(k, v);
