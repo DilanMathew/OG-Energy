@@ -128,7 +128,7 @@ const P = {
     b: [["24", "g", "Protein<br>per sachet"], ["5.19", "g", "BCAA"], ["0", "g", "Added<br>sugar"],
         ["11.49", "g", "EAA"], ["0", "g", "Cholesterol"], ["28", "", "Sachets<br>per box"]],
     fl: "Imported from <em>Europe</em>", tl: "Same 24g protein. Zero dairy." },
-  creatine: { img: "creatine-fruit-fusion.webp", heroH: 720, acc: "#ff8a96", em: "#e23a4e", h1: "Strength in<br>every scoop", h2: "OG Creatine + Taurine",
+  creatine: { heat: "red", img: "creatine-fruit-fusion.webp", heroH: 720, acc: "#ff8a96", em: "#e23a4e", h1: "Strength in<br>every scoop", h2: "OG Creatine + Taurine",
     b: [["3", "g", "Creatine<br>monohydrate"], ["1", "g", "L-Taurine"], ["0", "", "kcal"],
         ["0", "g", "Sugar"], ["24", "", "Servings<br>per tub"], ["120", "g", "Tub"]],
     fl: "Fruit Fusion <em>&amp;</em> Orange", tl: "One 5g scoop in 200ml water." },
@@ -141,6 +141,10 @@ const HEAT = {
     css: { "--g1": "130,215,40", "--g2": "100,195,20", "--g3": "225,255,200", "--g4": "175,230,100", "--g5": "141,198,63",
       "--bg0": "#1c4708", "--bg1": "#56a015", "--bg2": "#214f08", "--bg3": "#0b1e03", "--bg4": "#020501", "--bb1": "rgba(26,58,14,.94)", "--bb2": "rgba(6,16,4,.94)" } },
 };
+HEAT.red = { ray: "255,90,100", floor: "255,120,130", e0: "255,220,215", e1: "255,70,85", e2: "200,0,20",
+  css: { "--g1": "230,40,60", "--g2": "200,20,40", "--g3": "255,210,215", "--g4": "255,110,125", "--g5": "226,58,78",
+    "--bg0": "#4a0710", "--bg1": "#b3132a", "--bg2": "#520812", "--bg3": "#1c0306", "--bg4": "#050101",
+    "--bb1": "rgba(64,14,20,.94)", "--bb2": "rgba(18,4,6,.94)" } };
 const H = HEAT[C.heat || "orange"];
 for (const [k, v] of Object.entries(H.css || {})) document.documentElement.style.setProperty(k, v);
 document.documentElement.style.setProperty("--acc", C.acc);
